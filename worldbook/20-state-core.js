@@ -245,8 +245,8 @@ if (_canRun) {
       }
       const grams = _extractEntityGrams(`${e.placeInfo.landmark} ${e.arc} ${e.status}`);
       const mentioned = _countGramHits(lastUserLower, grams) > 0;
-      // 余波态已是收束终态，仅被玩家明确追问提及才进入被动同步，避免重返目击轮输出冗余指令
-      if (mentioned || (revealedNow && e.state !== '余波')) {
+      // 仅当玩家消息确实在追查或提及该事态时才放行被动同步，避免重返首次目击轮与条件显现规则互相干扰
+      if (mentioned && (e.state !== '余波' || e.revealed)) {
         _localSyncList.push(e);
       }
     } else if (

@@ -176,7 +176,7 @@ test('重返同地标以果代因显现且不泄露状态词；同地标冻结�
   assert.match(r1.update, /现场显现条件同步/);
   assert.match(r1.update, /"op":"replace","path":"\/事件\/事件助手\/活跃\/evt_01\/已显现","value":true/);
 
-  // 缺省 已显现 键时应产出 insert 而非 replace
+  // 缺省 已显现 键时应产出 insert 而非 replace；玩家提及关键词时被动同步给出转义前缀
   const missingKeyState = makeBaseState('复兴纪元488年-1月-15日', '红丘省-赤叶林带东段-北岔口', {
     活跃: {
       'evt~a/1': {
@@ -188,7 +188,11 @@ test('重返同地标以果代因显现且不泄露状态词；同地标冻结�
       },
     },
   });
-  const rMissing = renderWorldbook({ statData: missingKeyState, chat });
+  const chatMentionMissing = [
+    makeFloorMsg({ isUser: false, mes: '重新踏上林间土路。', statData: missingKeyState }),
+    makeFloorMsg({ isUser: true, mes: '我打算去打听商街失窃那件事。' }),
+  ];
+  const rMissing = renderWorldbook({ statData: missingKeyState, chat: chatMentionMissing });
   assert.match(rMissing.update, /"op":"insert","path":"\/事件\/事件助手\/活跃\/evt~0a~11\/已显现","value":true/);
   assert.match(rMissing.update, /路径前缀：`\/事件\/事件助手\/活跃\/evt~0a~11\/`/);
 

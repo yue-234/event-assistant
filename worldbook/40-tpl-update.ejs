@@ -1,5 +1,5 @@
 <%_ if (_hasUpdateOutput) { _%><区域动态更新协议>
-- `/事件/事件助手` 是 `/事件` 下的独立节点，本条目属于 `OTHER SPECIFIC REQUIREMENTS`，已获授权直接通过 `<UpdateVariable>` JSON Patch 创建与维护，未出现在 `<status_current_variables>` 时也照常执行，与其他已授权条目的变量更新并行生效、互不覆盖；严禁整块覆写 `/事件`，严禁触碰 `/新闻`、`/关系列表`、`/任务列表`、`/事件/任务情报板` 与 `/事件/群像助手`。
+- `/事件/事件助手` 是 `/事件` 下的独立节点，本条目属于 `OTHER SPECIFIC REQUIREMENTS`，已获授权直接通过 `<UpdateVariable>` JSON Patch 创建与维护。底层 `/事件` 对象已存在（仅在 `<status_current_variables>` 中隐藏），严禁执行 `insert /事件` 或 `replace /事件`，直接从 `/事件/事件助手` 起操作；与其他已授权条目的变量更新并行生效、互不覆盖；严禁触碰 `/新闻`、`/关系列表`、`/任务列表`、`/事件/任务情报板` 与 `/事件/群像助手`。
 <%_ if (_hasRoot) { _%>
 - 当前状态：`/事件/事件助手`<% if (_existingSubContainers.length) { %> 与 <%- _existingSubContainers.join('、') %><% } %> 已存在<% if (_activeKeySummary) { %>（已有键：<%- _activeKeySummary %>）<% } %>；严禁再对上述已存在容器执行整块 `insert` 或 `replace`，仅按下方指定子路径增量更新。
 <%_ } _%>
@@ -7,7 +7,7 @@
 - 演进尺度（现实自运转与写实中低烈度）：遵循地区常识与因果连贯性，有起有落、不依赖 <user> 世界也会自行恢复平衡（既可能隐患扩散或通行受阻，也可能由地方势力自行处置并留下新常态，也可以出现中性或正面生态变化）；由 <user> 引发的遗留后果应严守当地知情边界，未暴露身份时只演变为客观追查、流言或区域戒备，绝不凭空全知锁定 <user>；严禁未经 <user> 参与直接毁灭聚落、杀害已知重要角色或篡改王国级格局；覆写当前值而不追加历史记录，禁止原地重复上一态。
 <%_ } _%>
 <%_ if (_captureCandidate) { _%>
-- 离地标线索检视（<user> 刚才离开「<%- _captureCandidate.landmark %>」；仅当该地标的近期正文或环境中确实留有未深究的区域隐患、异常痕迹，或 <user> 留下的遗留后果与实质局部影响，且不属于已有主线、委托或纯角色私事时建档，没有合适线索直接跳过不写；`地标` 统一采用 `"大区-具体地标"` 格式）：
+- 离地标线索检视（<user> 刚才离开「<%- _captureCandidate.landmark %>」；仅针对刚才离开的这一地标检视，不要为当前新抵达地点建档；仅当该地标的近期正文或环境中确实留有未深究的区域隐患、异常痕迹，或 <user> 留下的遗留后果与实质局部影响，且不属于已有主线、委托或纯角色私事时建档，没有合适线索直接跳过不写；`地标` 统一采用 `"大区-具体地标"` 格式）：
 <%_ if (_needInitRoot) { _%>
   * 首次建档必须单条原子创建根对象：`<%- _fmtPatch({ op: _rootInitOp, path: '/事件/事件助手', value: { '活跃': { [_captureCandidate.nextKey]: { '地标': _captureCandidate.landmark, '态': '潜伏', '脉络': '<≤24字核心事态主干>', '现状': '<≤35字当前客观表象>', '上次推进日': _currentDay || '当前世界日期', '已显现': true } } } }) %>`
 <%_ } else if (_needInitActive) { _%>
@@ -17,11 +17,11 @@
 <%_ } _%>
 <%_ } _%>
 <%_ if (_dueAdvanceItem) { _%>
-- 本轮离地静默演化（以下离地标事态已满推进周期，即使正文未提及也应沿原脉络推进到下一态并给出具体可观测后果，禁止原地停留）：
-  * `<%- _dueAdvanceItem.rawKey %>`（地标：<%- _dueAdvanceItem.landmark %>｜`<%- _dueAdvanceItem.state %>` → `<%- _dueAdvanceItem.nextState %>`｜脉络：<%- _dueAdvanceItem.arc %>｜原现状：<%- _dueAdvanceItem.status %>｜已过 <%- _dueAdvanceItem.elapsedDays %> 天）：按 `/事件/事件助手/活跃/<%- _escPtr(_dueAdvanceItem.rawKey) %>/` 下子路径逐键执行：`<%- _dueAdvanceItem.hasStateKey ? 'replace' : 'insert' %>` `态`（`"<%- _dueAdvanceItem.nextState %>"`）、`<%- _dueAdvanceItem.hasStatusKey ? 'replace' : 'insert' %>` `现状`、`<%- _dueAdvanceItem.hasLastDayKey ? 'replace' : 'insert' %>` `上次推进日`（`"<%- _currentDay || '当前世界日期' %>"`）与 `<%- _dueAdvanceItem.hasRevealedKey ? 'replace' : 'insert' %>` `已显现`（`false`）。
+- 本轮离地静默演化（以下离地标事态已满推进周期，仅在 `<UpdateVariable>` 后台静默更新，严禁将以下远方事态写入本轮正文；沿原脉络推进到下一态并给出具体可观测后果，禁止原地停留）：
+  * `<%- _dueAdvanceItem.rawKey %>`（地标：<%- _dueAdvanceItem.landmark %>｜`<%- _dueAdvanceItem.state %>` → `<%- _dueAdvanceItem.nextState %>`｜脉络：<%- _dueAdvanceItem.arc %>｜原现状：<%- _dueAdvanceItem.status %>｜已过 <%- _dueAdvanceItem.elapsedDays %> 天）：按 `/事件/事件助手/活跃/<%- _escPtr(_dueAdvanceItem.rawKey) %>/` 下子路径逐键执行：`<%- _dueAdvanceItem.hasStateKey ? 'replace' : 'insert' %>` `态`（`"<%- _dueAdvanceItem.nextState %>"`）、`<%- _dueAdvanceItem.hasStatusKey ? 'replace' : 'insert' %>` `现状`（≤35字）、`<%- _dueAdvanceItem.hasLastDayKey ? 'replace' : 'insert' %>` `上次推进日`（`"<%- _currentDay || '当前世界日期' %>"`）与 `<%- _dueAdvanceItem.hasRevealedKey ? 'replace' : 'insert' %>` `已显现`（`false`）。
 <%_ } _%>
 <%_ if (_localSyncList.length) { _%>
-- 当地事态被动按需同步（不自动跳态、不主动推动剧情；仅当本轮正文因 <user> 主动追查介入或现场事态实际变化时按下方精确子路径与操作逐键更新 `态`、`现状` 与 `上次推进日`，没有实质进展直接跳过不写；一旦彻底处置、截断源头或收束完毕，直接将 `态` 改为 `"余波"`；如果 <user> 中途放弃并离开，保留最新现状，离开地标后再继续演进）：
+- 当地事态被动按需同步（不自动跳态、不主动推动剧情；仅当本轮正文因 <user> 主动追查介入或现场事态实际变化时按下方精确子路径与操作逐键更新 `态`、`现状`（≤35字）与 `上次推进日`（`"<%- _currentDay || '当前世界日期' %>"`），没有实质进展直接跳过不写；一旦彻底处置、截断源头或收束完毕，直接将 `态` 改为 `"余波"`；如果 <user> 中途放弃并离开，保留最新现状，离开地标后再继续演进）：
 <%_ _localSyncList.forEach((e) => { _%>
   * `<%- e.rawKey %>`（路径前缀：`/事件/事件助手/活跃/<%- _escPtr(e.rawKey) %>/`｜操作：`态`=`<%- e.hasStateKey ? 'replace' : 'insert' %>`、`现状`=`<%- e.hasStatusKey ? 'replace' : 'insert' %>`、`上次推进日`=`<%- e.hasLastDayKey ? 'replace' : 'insert' %>`｜地标：<%- e.landmark %>｜当前态：`<%- e.state %>`｜脉络：<%- e.arc %>｜现状：<%- e.status %>）
 <%_ }); _%>

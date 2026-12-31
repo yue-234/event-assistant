@@ -308,7 +308,8 @@ const _resolveGeoAncestors = (place) => {
   return ancestors;
 };
 
-const _subSpotSuffixRe = /(?:酒馆|旅店|旅馆|客栈|公会|行会|店铺|商铺|铁匠铺|药铺|书店|杂货铺|工坊|房间|卧室|客房|大厅|大堂|后院|庭院|走廊|车厢|营地|帐篷|路口|岔口|缓坡|坡道|小径|山路|土路|码头|港口|广场|街道|长街|小巷|集市|市场|城门|镇口|村口|门口|门口处|门前|岗哨|哨卡|林务所|驿站|神殿|教堂|仓库|地窖|阁楼|边段|边缘|入口|出口|附近|内部|外侧|内侧)$/;
+const _subSpotSuffixRe = /(?:酒馆|旅店|旅馆|客栈|公会|行会|店铺|商铺|铁匠铺|药铺|书店|杂货铺|工坊|房间|卧室|客房|大厅|大堂|后院|庭院|走廊|车厢|营地|帐篷|路口|岔口|缓坡|坡道|小径|山路|土路|码头|港口|广场|街道|长街|小巷|集市|市场|城门|镇口|村口|门口|门口处|门前|岗哨|哨卡|林务所|驿站|神殿|教堂|仓库|地窖|阁楼|边段|边缘|入口|出口|附近|内部|外侧|内侧|水井|桥头|树下|屋前|河畔|溪边|山脚|崖边|空地|前厅|后厨|柜台|吧台)$/;
+const _settlementSuffixRe = /(?:城|镇|村|堡|港|庄|屯|寨|乡|坊|区|岛|谷|林|林带|林带东段|林带西段|林带南段|林带北段|山脉|峡谷|遗迹|废墟|要塞|关隘)$/;
 
 const _parsePlace = (rawLoc) => {
   const raw = _txt(rawLoc).trim();
@@ -381,19 +382,23 @@ const _parsePlace = (rawLoc) => {
       landmark = f[0];
     } else if (f.length === 2) {
       if (region) {
-        landmark = _subSpotSuffixRe.test(f[1]) ? f[0] : f[1];
+        const takeFirst = _subSpotSuffixRe.test(f[1])
+          || (_settlementSuffixRe.test(f[0]) && !_settlementSuffixRe.test(f[1]));
+        landmark = takeFirst ? f[0] : f[1];
       } else {
         region = f[0];
         landmark = f[1];
       }
     } else if (f.length === 3) {
       if (!region) region = f[0];
-      landmark = _subSpotSuffixRe.test(f[2]) ? f[1] : f[2];
+      const takeSecond = _subSpotSuffixRe.test(f[2])
+        || (_settlementSuffixRe.test(f[1]) && !_settlementSuffixRe.test(f[2]));
+      landmark = takeSecond ? f[1] : f[2];
     } else {
       if (!region) region = f[0];
-      landmark = _subSpotSuffixRe.test(f[f.length - 1])
-        ? f[f.length - 2]
-        : f[f.length - 1];
+      const takePrev = _subSpotSuffixRe.test(f[f.length - 1])
+        || (_settlementSuffixRe.test(f[f.length - 2]) && !_settlementSuffixRe.test(f[f.length - 1]));
+      landmark = takePrev ? f[f.length - 2] : f[f.length - 1];
     }
   }
 
