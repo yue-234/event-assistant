@@ -261,10 +261,13 @@ if (_canRun) {
   if (dueCandidates.length > 0) {
     dueCandidates.sort((a, b) => (b.elapsedDays - a.elapsedDays) || (a.rawKey < b.rawKey ? -1 : 1));
     const pick = dueCandidates[0];
-    _dueAdvanceItem = {
-      ...pick,
-      nextState: pick.state === '潜伏' ? '显化' : '余波',
-    };
+    // 兄弟插件本轮重型后台写盘时错峰顺延 1 轮；但已超 2 个周期（8 天）强制推进防永久饿死
+    if (!_deferOffstageAdvance || pick.elapsedDays >= _cfg.advanceCycleDays * 2) {
+      _dueAdvanceItem = {
+        ...pick,
+        nextState: pick.state === '潜伏' ? '显化' : '余波',
+      };
+    }
   }
 
   // 4.3 离地标当轮纯伏笔与手尾捕获（与离地推进单轮互斥）

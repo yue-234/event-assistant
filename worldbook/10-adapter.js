@@ -154,7 +154,7 @@ const _isReplaceLastAiGen = _isSwipeGen || (_genType === 'regenerate' && _isAssi
 
 // 同基准双楼层快照：continue/append 续写场景直接跳过离地标捕获；swipe 或未移除旧 AI 楼的 regenerate 跳过目标助手楼后以同基准比对
 const _floorPair = (() => {
-  if (!_chatList.length || _isContinueGen) return { current: null, previous: null };
+  if (!_chatList.length || _isContinueGen) return { current: null, previous: null, prevId: -1 };
   const lowerBound = Math.max(0, _chatList.length - _cfg.floorScanLimit);
   let end = _chatList.length - 1;
   if (_isReplaceLastAiGen) {
@@ -174,14 +174,14 @@ const _floorPair = (() => {
     return null;
   };
   const current = findState(end);
-  if (!current) return { current: null, previous: null };
+  if (!current) return { current: null, previous: null, prevId: -1 };
   for (let id = current.id; id >= lowerBound; id -= 1) {
     if (_isAssistantMsg(_chatList[id])) {
       const prev = findState(id - 1);
-      return { current: current.state, previous: prev ? prev.state : null };
+      return { current: current.state, previous: prev ? prev.state : null, prevId: prev ? prev.id : -1 };
     }
   }
-  return { current: current.state, previous: null };
+  return { current: current.state, previous: null, prevId: -1 };
 })();
 
 // 清理隐藏思维链、变量块与美化折叠噪声（禁用后行断言正则）
@@ -210,6 +210,12 @@ const _stripHiddenBlocks = (raw) => {
   return s
     .replace(/<(status|statusblock|状态栏|variables)(?=[\s>])[^>]*>[\s\S]*?<\/\1>/gi, ' ')
     .replace(/```[\s\S]*?```/g, ' ');
+};
+const _extractPublicSnippet = (raw, maxLen) => {
+  const cleaned = _stripHiddenBlocks(raw)
+    .replace(/<(style|script|scene_info|item_info|char_info|task_info|action_info|recorder_timeplace|recorder_summary|recorder_options)(?=[\s>])[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
+  return _clip(cleaned, maxLen);
 };
 
 let _lastUserIdx = -1;
@@ -472,6 +478,16 @@ const _justLeftLandmark = !!(
   && _currentLocInfo.normLandmark
   && !_isSameLandmark(_prevLocInfo, _currentLocInfo)
 );
+// 仅在跨地标当轮提取离开前最后一楼公开正文摘录（≤180字），避免长上下文跨楼盲区，非跨地标轮保持 0 开销
+const _prevLocSnippet = (() => {
+  if (!_justLeftLandmark || _floorPair.prevId < 0) return '';
+  const prevMsg = _chatList[_floorPair.prevId];
+  const aiPart = prevMsg && !prevMsg.is_system ? _extractPublicSnippet(prevMsg.mes, 140) : '';
+  const nextMsg = _chatList[_floorPair.prevId + 1];
+  const userPart = nextMsg && nextMsg.is_user && !nextMsg.is_system ? _extractPublicSnippet(nextMsg.mes, 50) : '';
+  if (aiPart && userPart) return _clip(`${aiPart} / ${userPart}`, 180);
+  return aiPart || userPart;
+})();
 
 const _evRoot = _obj(_sd['事件']);
 const _mainEventActive = _evRoot['开启'] === true && _evRoot['结束'] !== true;

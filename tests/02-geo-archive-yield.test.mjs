@@ -360,3 +360,171 @@ test('战斗态（含末尾 AI 战报）、原卡主线与《任务助手》高�
   });
   assert.notEqual(renderWorldbook({ statData: emptyRaceSd, chat: normalChat }).plot, '');
 });
+
+test('兄弟插件重型写盘错峰（仅顺延 4~7 天离地演化，8 天防饿死强推，不阻断显现/退池/建档）', () => {
+  const normalChat = [
+    { is_user: false, is_system: false, mes: '日常到达码头。' },
+    { is_user: true, is_system: false, mes: '去码头转转。' },
+  ];
+  const offstageEvt6d = {
+    活跃: {
+      evt_01: {
+        地标: '红丘省-赤叶林带东段',
+        态: '显化',
+        脉络: '北岔私运盘查',
+        现状: '林务巡逻设卡',
+        上次推进日: '复兴纪元488年-1月-6日',
+        已显现: false,
+      },
+    },
+  };
+
+  // 1) 《任务助手》区域未对齐时，6 天与 7 天离地演化错峰静音 +0 Token；空壳/无区域键对象不误错峰
+  const qaUnalignedSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
+    事件: { 任务情报板: { 版本: 1, 区域: '红叶镇', 列表: {} } },
+  });
+  assert.deepEqual(renderWorldbook({ statData: qaUnalignedSd, chat: normalChat }), { plot: '', update: '' });
+
+  const qaUnaligned7dSd = makeState('复兴纪元488年-1月-13日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
+    事件: { 任务情报板: { 版本: 1, 区域名: '红叶镇' } },
+  });
+  assert.deepEqual(renderWorldbook({ statData: qaUnaligned7dSd, chat: normalChat }), { plot: '', update: '' });
+
+  const qaShellSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
+    事件: { 任务情报板: { 版本: 1, 竞速暂存: { q1: { 待失效: [''] } } } },
+  });
+  assert.match(renderWorldbook({ statData: qaShellSd, chat: normalChat }).update, /本轮离地静默演化/);
+
+  // 2) 《任务助手》区域对齐（含 区域名 与空白差异）后，立刻正常推进；单段大区不误判与具体镇对齐
+  const qaAlignedSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
+    事件: { 任务情报板: { 版本: 1, 区域名: ' 海风港 ', 列表: {} } },
+  });
+  const alignedOut = renderWorldbook({ statData: qaAlignedSd, chat: normalChat });
+  assert.equal(alignedOut.plot, '');
+  assert.match(alignedOut.update, /本轮离地静默演化/);
+  assert.match(alignedOut.update, /`显化` → `余波`/);
+
+  // 3) 《群像助手》4 阶段状态机对齐：阶段 3 已获知到期正常错峰，流动(2天)/远征(5天)到期错峰
+  const enStage3DueSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
+    关系列表: { '米莉安·温德姆': { 在场: false, 好感度: 35 } },
+    事件: {
+      群像助手: {
+        版本: 1,
+        活跃: {
+          '米莉安·温德姆': {
+            类型: '定居', 地点: '风车镇', 阶段: 3, 目标: '整理账目',
+            现状: '清点库存', 上次推进日: '复兴纪元488年-1月-6日', 已获知: true,
+          },
+        },
+      },
+    },
+  });
+  assert.deepEqual(renderWorldbook({ statData: enStage3DueSd, chat: normalChat }), { plot: '', update: '' });
+
+  const enMobile2dSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
+    关系列表: { '托马斯·格雷': { 在场: false, 好感度: 35 } },
+    事件: {
+      群像助手: {
+        版本: 1,
+        活跃: {
+          '托马斯·格雷': {
+            类型: '流动', 地点: '北境驿站', 阶段: 1, 目标: '护送盐车',
+            现状: '整备车轴', 上次推进日: '复兴纪元488年-1月-10日', 已获知: true,
+          },
+        },
+      },
+    },
+  });
+  assert.deepEqual(renderWorldbook({ statData: enMobile2dSd, chat: normalChat }), { plot: '', update: '' });
+
+  // 4) 反例：阶段 4 终态(即使 已获知:false)、配置.屏蔽、_隐藏、在场、未到期(流动1天/定居3天/远征4天)均不误错峰
+  const enNoDeferSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
+    关系列表: {
+      终态甲: { 在场: false, 好感度: 35 },
+      屏蔽乙: { 在场: false, 好感度: 35 },
+      隐藏丙: { 在场: false, _隐藏: true, 好感度: 35 },
+      在场丁: { 在场: true, 好感度: 35 },
+      远征未满戊: { 在场: false, 好感度: 35 },
+    },
+    事件: {
+      群像助手: {
+        版本: 1,
+        配置: { 屏蔽: ['屏蔽乙'] },
+        活跃: {
+          终态甲: { 类型: '定居', 地点: '风车镇', 阶段: 4, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-1日', 已获知: false },
+          屏蔽乙: { 类型: '定居', 地点: '风车镇', 阶段: 1, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-1日', 已获知: true },
+          隐藏丙: { 类型: '定居', 地点: '风车镇', 阶段: 1, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-1日', 已获知: true },
+          在场丁: { 类型: '定居', 地点: '海风港', 阶段: 1, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-1日', 已获知: true },
+          远征未满戊: { 类型: '远征', 地点: '北境', 阶段: 1, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-8日', 已获知: true },
+          已删己: { 类型: '定居', 地点: '旧镇', 阶段: 1, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-1日', 已获知: true },
+        },
+      },
+    },
+  });
+  assert.match(renderWorldbook({ statData: enNoDeferSd, chat: normalChat }).update, /本轮离地静默演化/);
+
+  // 5) 防饿死底线：离地演化满 8 天（>= 2*4）时无视兄弟错峰强制推进（双候选并存取 8 天项）
+  const starveSd = makeState('复兴纪元488年-1月-14日', '索伦蒂斯王国-海风港-码头', {
+    活跃: {
+      evt_01: { ...offstageEvt6d.活跃.evt_01 },
+      evt_02: { 地标: '青风省-渡口镇', 态: '潜伏', 脉络: '码头异动', 现状: '商船减班', 上次推进日: '复兴纪元488年-1月-9日', 已显现: true },
+    },
+  }, {
+    关系列表: { '米莉安·温德姆': { 在场: false, 好感度: 35 } },
+    事件: {
+      任务情报板: { 版本: 1, 区域: '红叶镇' },
+      群像助手: {
+        版本: 1,
+        活跃: {
+          '米莉安·温德姆': {
+            类型: '定居', 地点: '风车镇', 阶段: 1, 目标: '整理账目',
+            现状: '清点库存', 上次推进日: '复兴纪元488年-1月-6日', 已获知: true,
+          },
+        },
+      },
+    },
+  });
+  const starveOut = renderWorldbook({ statData: starveSd, chat: normalChat });
+  assert.match(starveOut.update, /本轮离地静默演化/);
+  assert.match(starveOut.update, /`evt_01`/);
+
+  // 6) 错峰绝不阻断前台重返显现、余波结案退池与离地标捕获建档
+  const localRevealAndRetireSd = makeState('复兴纪元488年-1月-12日', '红丘省-东北大道-赤叶林带东段-缓坡', {
+    活跃: {
+      evt_01: { ...offstageEvt6d.活跃.evt_01 },
+      evt_02: { 地标: '红丘省-黑松谷', 态: '余波', 脉络: '谷口整顿', 现状: '盘查已撤', 上次推进日: '复兴纪元488年-1月-10日', 已显现: true },
+    },
+  }, {
+    关系列表: { '米莉安·温德姆': { 在场: false, 好感度: 35 } },
+    事件: {
+      任务情报板: { 版本: 1, 区域: '红叶镇' },
+      群像助手: {
+        版本: 1,
+        活跃: {
+          '米莉安·温德姆': {
+            类型: '定居', 地点: '风车镇', 阶段: 1, 目标: '整理账目',
+            现状: '清点库存', 上次推进日: '复兴纪元488年-1月-6日', 已获知: true,
+          },
+        },
+      },
+    },
+  });
+  const revealOut = renderWorldbook({ statData: localRevealAndRetireSd, chat: normalChat });
+  assert.match(revealOut.plot, /林务巡逻设卡/);
+  assert.match(revealOut.update, /现场显现条件同步/);
+  assert.match(revealOut.update, /结案退池、旧事沉淀与地标冷却/);
+  assert.match(revealOut.update, /\/事件\/事件助手\/活跃\/evt_02/);
+
+  // 错峰期刚离开地标时仍正常放行离地标线索检视
+  const prevLeaveSd = makeState('复兴纪元488年-1月-12日', '红丘省-黑松谷-谷口', {});
+  const curLeaveSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', {}, {
+    事件: { 任务情报板: { 版本: 1, 区域: '红叶镇' } },
+  });
+  const leaveChat = [
+    { is_user: false, is_system: false, mes: '离开黑松谷。', swipe_id: 0, variables: [{ stat_data: prevLeaveSd }] },
+    { is_user: true, is_system: false, mes: '去海风港。' },
+    { is_user: false, is_system: false, mes: '抵达海风港。', swipe_id: 0, variables: [{ stat_data: curLeaveSd }] },
+    { is_user: true, is_system: false, mes: '逛逛码头。' },
+  ];
+  assert.match(renderWorldbook({ statData: curLeaveSd, chat: leaveChat }).update, /离地标线索检视/);
+});

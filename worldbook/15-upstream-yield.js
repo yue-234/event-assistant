@@ -1,5 +1,6 @@
-// === 15-upstream-yield.js：防御性只读礼让原卡主线、事件链与《任务助手》高优期 ===
+// === 15-upstream-yield.js：防御性只读礼让原卡主线、事件链、《任务助手》高优期及兄弟重型写盘错峰 ===
 let _upstreamYield = _mainEventActive;
+let _deferOffstageAdvance = false;
 
 if (!_upstreamYield) {
   try {
@@ -100,7 +101,57 @@ if (!_upstreamYield) {
         }
       }
     }
+
+    // 5) 兄弟插件重型后台写盘错峰（仅顺延离地静默推进 1 轮，不影响显现/建档/退池/旧事，且带防饿死上限）
+    if (!_upstreamYield && !_deferOffstageAdvance) {
+      // 5a) 《任务助手》跨入新区域待整板刷新（仅当任务情报板已写入有效 区域/区域名 且与当前地点不对齐时错峰，空壳/仅配置对象不误触发）
+      const qaAreaRaw = _txt(qb['区域'] || qb['区域名']).trim();
+      if (qaAreaRaw && _currentLocInfo.normLandmark) {
+        const qaAreaNorm = _normalizeGeoText(qaAreaRaw);
+        const curRawNorm = _normalizeGeoText(_currentLocInfo.raw);
+        const curCanNorm = _normalizeGeoText(_currentLocInfo.canonical);
+        const curLmNorm = _normalizeGeoText(_currentLocInfo.landmark);
+        const areaAligned = !!qaAreaNorm && (
+          _isSameLandmark(_parsePlace(qaAreaRaw), _currentLocInfo)
+          || curRawNorm.includes(qaAreaNorm)
+          || curCanNorm.includes(qaAreaNorm)
+          || (!_currentLocInfo.isRegionOnly && curLmNorm.length >= 2 && qaAreaNorm.includes(curLmNorm))
+        );
+        if (!areaAligned) _deferOffstageAdvance = true;
+      }
+
+      // 5b) 《群像助手》本轮有离场活跃角色到期推进（对齐其 4 阶段状态机、屏蔽名单与隐藏过滤，避开双后台撞车）
+      if (!_deferOffstageAdvance && _currentDay) {
+        const enRoot = _obj(_evRoot['群像助手']);
+        const enActive = _obj(enRoot['活跃']);
+        const enCfg = _obj(enRoot['配置']);
+        const enBlockedSet = new Set(
+          Array.isArray(enCfg['屏蔽']) ? enCfg['屏蔽'].map((x) => _txt(x).trim()).filter(Boolean) : [],
+        );
+        const rels = _obj(_sd['关系列表']);
+        const hasAnyRels = Object.keys(rels).length > 0;
+        for (const [ck, cv] of Object.entries(enActive)) {
+          if (!ck || _unsafeKeys.has(ck) || !cv || typeof cv !== 'object' || Array.isArray(cv)) continue;
+          if (enBlockedSet.has(ck)) continue;
+          const hasRel = Object.prototype.hasOwnProperty.call(rels, ck);
+          if (hasAnyRels && !hasRel) continue;
+          const rel = hasRel ? _obj(rels[ck]) : {};
+          if (rel['在场'] === true || rel['_隐藏'] === true) continue;
+          const stage = Number(cv['阶段']) || 1;
+          if (stage >= 4) continue;
+          const lastDay = _normalizeDay(cv['上次推进日']);
+          if (!lastDay) continue;
+          const kind = _txt(cv['类型']).trim();
+          const cycle = kind === '流动' ? 2 : (kind === '远征' ? 5 : 4);
+          const diff = _diffDays(lastDay, _currentDay);
+          if (diff !== null && diff >= cycle) {
+            _deferOffstageAdvance = true;
+            break;
+          }
+        }
+      }
+    }
   } catch (e) {
-    // 未安装《任务助手》或上游结构变更时静默降级
+    // 未安装《任务助手》/《群像助手》或上游结构变更时静默降级
   }
 }

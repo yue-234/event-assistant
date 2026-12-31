@@ -68,9 +68,13 @@ test('离开具体地标当轮原子建根捕获，并严格验证 swipe / conti
   ];
   assert.deepEqual(renderWorldbook({ statData: subSpotState, chat: chatSameForest }), { plot: '', update: '' });
 
-  // 2) 真正离开林带进入红叶镇（含连续两条用户消息）：触发首次原子建根捕获
+  // 2) 真正离开林带进入红叶镇（含连续两条用户消息与隐藏标签噪声）：触发首次原子建根捕获，并准确提取公开摘录、剥离思维链/样式/变量块
   const chatLeft = [
-    makeFloorMsg({ isUser: false, mes: '在林带发现奇怪痕迹。', statData: prevState }),
+    makeFloorMsg({
+      isUser: false,
+      mes: '<recorder_thinking>内部保密推理不应泄露</recorder_thinking><style>.x{color:red}</style><scene_info>卡片元数据</scene_info>在林带发现奇怪痕迹。<UpdateVariable><JSONPatch>[]</JSONPatch></UpdateVariable>',
+      statData: prevState,
+    }),
     makeFloorMsg({ isUser: true, mes: '不管了，继续赶路去红叶镇。' }),
     makeFloorMsg({ isUser: false, mes: '车队抵达红叶镇口。', statData: leftState }),
     makeFloorMsg({ isUser: true, mes: '找家旅店歇脚。' }),
@@ -79,6 +83,8 @@ test('离开具体地标当轮原子建根捕获，并严格验证 swipe / conti
   const leftRes = renderWorldbook({ statData: leftState, chat: chatLeft });
   assert.equal(leftRes.plot, '');
   assert.match(leftRes.update, /离地标线索检视/);
+  assert.match(leftRes.update, /离开前现场摘录：在林带发现奇怪痕迹/);
+  assert.doesNotMatch(leftRes.update, /内部保密推理|color:red|卡片元数据|JSONPatch/);
   assert.match(leftRes.update, /红丘省-赤叶林带东段/);
   assert.match(leftRes.update, /"op":"insert","path":"\/事件\/事件助手"/);
   assert.match(leftRes.update, /严禁触碰 `\/新闻`/);
