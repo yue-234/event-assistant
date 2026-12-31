@@ -106,6 +106,12 @@ const _chatList = (() => {
   }
 })();
 const _nonSysMsgs = _chatList.filter((m) => m && !m.is_system);
+// 免疫 is_system 隐藏楼层的真实玩家轮次计数（与《任务助手》长周期轨道同源思路：仅计真实玩家发言，不受总结卡片与 swipe 重 roll 干扰）
+let _totalUserTurns = 0;
+for (let i = 0; i < _chatList.length; i += 1) {
+  const m = _chatList[i];
+  if (m && m.is_user === true) _totalUserTurns += 1;
+}
 
 // 零存储读取指定楼层的 stat_data 快照（复用原卡 mvu变量修改日志.ejs 方案）
 const _readFloorState = (id) => {
@@ -386,6 +392,10 @@ const _parsePlace = (rawLoc) => {
     const f = fallbackSegs;
     if (f.length === 1) {
       landmark = f[0];
+      if (!region && /(?:大陆|帝国|王国|公国|行省|联邦|海域|省|州|郡)$/.test(f[0])) {
+        region = f[0];
+        isRegionOnly = true;
+      }
     } else if (f.length === 2) {
       if (region) {
         const takeFirst = _subSpotSuffixRe.test(f[1])
@@ -475,6 +485,7 @@ const _prevLocInfo = _parsePlace(_pairPrevLoc);
 const _justLeftLandmark = !!(
   !_isContinueGen
   && _prevLocInfo.normLandmark
+  && !_prevLocInfo.isRegionOnly
   && _currentLocInfo.normLandmark
   && !_isSameLandmark(_prevLocInfo, _currentLocInfo)
 );

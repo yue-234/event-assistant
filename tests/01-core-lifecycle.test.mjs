@@ -338,3 +338,119 @@ test('结案退池、同名过期冷却防自删、60 天超期闸门与损坏�
   assert.match(brokenRes.update, /`\/事件\/事件助手` 与 `\/事件\/事件助手\/旧事` 已存在/);
   assert.match(brokenRes.update, /"op":"replace","path":"\/事件\/事件助手\/活跃"/);
 });
+
+test('同地标驻留期每 5 轮轻扫（免疫滚动隐藏楼层、swipe 幂等、与重型操作及兄弟错峰严格互斥）', () => {
+  const townState = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场');
+
+  // 构造真实酒馆「前 20 楼已隐藏 + 保留最近 6 楼可见」的对话（累计 10 轮玩家发言，命中 10 % 5 === 0）
+  const buildHiddenChat = (userTurns, stateForFloors = townState) => {
+    const msgs = [];
+    for (let t = 1; t <= userTurns; t += 1) {
+      const hidden = t <= Math.max(0, userTurns - 3);
+      msgs.push(makeFloorMsg({ isUser: false, isSystem: hidden, mes: `AI第${t}轮`, statData: stateForFloors }));
+      msgs.push(makeFloorMsg({ isUser: true, isSystem: hidden, mes: `玩家第${t}轮` }));
+    }
+    // 穿插记忆总结系统的非用户隐藏卡片（不应虚增玩家轮次）
+    msgs.splice(4, 0, { is_user: false, is_system: true, mes: '[总结卡片] 前情摘要' });
+    return msgs;
+  };
+
+  // 1) 非 5 倍数轮（第 9 轮、第 4 轮）：严格保持 +0 Token
+  assert.deepEqual(renderWorldbook({ statData: townState, chat: buildHiddenChat(4) }), { plot: '', update: '' });
+  assert.deepEqual(renderWorldbook({ statData: townState, chat: buildHiddenChat(9) }), { plot: '', update: '' });
+
+  // 2) 第 10 轮（前 7 轮均已 is_system 隐藏，仅留最近 6 楼可见）：免疫隐藏准确触发驻留轻扫，地标精确锁定当前地标，并提取近期公开摘录
+  const chat10 = buildHiddenChat(10);
+  const res10 = renderWorldbook({ statData: townState, chat: chat10 });
+  assert.equal(res10.plot, '');
+  assert.match(res10.update, /驻留地标伏笔轻扫/);
+  assert.match(res10.update, /当前地标近期摘录：\(1\) AI第8轮；\(2\) AI第9轮；\(3\) AI第10轮/);
+  assert.match(res10.update, /红丘省-红叶镇/);
+  assert.match(res10.update, /"op":"insert","path":"\/事件\/事件助手"/);
+  assert.match(res10.update, /"已显现":true/);
+  assert.doesNotMatch(res10.update, /离地标线索检视/);
+
+  // 2b) 近期摘录遇到跨地标旧楼立即截断，绝不把前一站剧情混入当前地标轻扫
+  const otherTownState = makeBaseState('复兴纪元488年-1月-4日', '红丘省-白石村-村口');
+  const chat10Cross = buildHiddenChat(10);
+  chat10Cross[chat10Cross.length - 6] = makeFloorMsg({ isUser: false, mes: '白石村旧事不应串入', statData: otherTownState });
+  const res10Cross = renderWorldbook({ statData: townState, chat: chat10Cross });
+  assert.match(res10Cross.update, /当前地标近期摘录：\(1\) AI第9轮；\(2\) AI第10轮/);
+  assert.doesNotMatch(res10Cross.update, /白石村旧事不应串入/);
+
+  // 3) swipe / regenerate（已 pop / 未 pop 尾楼）幂等不漂移；continue 续写与空发连推 AI 均跳过
+  const chat10Swipe = [...chat10, makeFloorMsg({ isUser: false, mes: '旧AI回复', statData: townState })];
+  assert.equal(renderWorldbook({ statData: townState, chat: chat10Swipe, generateType: 'swipe' }).update, res10.update);
+  assert.equal(renderWorldbook({ statData: townState, chat: chat10Swipe, generateType: 'regenerate' }).update, res10.update);
+  assert.equal(renderWorldbook({ statData: townState, chat: chat10, generateType: 'regenerate' }).update, res10.update);
+  assert.deepEqual(renderWorldbook({ statData: townState, chat: chat10Swipe, generateType: 'continue' }), { plot: '', update: '' });
+  assert.deepEqual(renderWorldbook({ statData: chat10Swipe[chat10Swipe.length - 1].variables[0].stat_data, chat: chat10Swipe, generateType: 'normal' }), { plot: '', update: '' });
+
+  // 4) 单段大区不扫，但无图谱单段具体地标（如 红叶省城 / 白石州镇）正常命中；单段大区->具体地标不误触发离地标捕获，具体地标->单段大区正常触发
+  const regionOnlyState = makeBaseState('复兴纪元488年-1月-5日', '红丘省');
+  assert.deepEqual(renderWorldbook({ statData: regionOnlyState, chat: buildHiddenChat(10, regionOnlyState) }), { plot: '', update: '' });
+
+  const cityWithSuffix = makeBaseState('复兴纪元488年-1月-5日', '红叶省城');
+  assert.match(renderWorldbook({ statData: cityWithSuffix, chat: buildHiddenChat(10, cityWithSuffix) }).update, /驻留地标伏笔轻扫/);
+  const townWithSuffix = makeBaseState('复兴纪元488年-1月-5日', '白石州镇');
+  assert.match(renderWorldbook({ statData: townWithSuffix, chat: buildHiddenChat(10, townWithSuffix) }).update, /驻留地标伏笔轻扫/);
+
+  const chatFromRegionToTown = buildHiddenChat(9, townState);
+  chatFromRegionToTown[chatFromRegionToTown.length - 4] = makeFloorMsg({ isUser: false, mes: '行进途中。', statData: regionOnlyState });
+  assert.deepEqual(renderWorldbook({ statData: townState, chat: chatFromRegionToTown }), { plot: '', update: '' });
+
+  const chatFromTownToRegion = buildHiddenChat(9, regionOnlyState);
+  chatFromTownToRegion[chatFromTownToRegion.length - 4] = makeFloorMsg({ isUser: false, mes: '离开红叶镇。', statData: townState });
+  assert.match(renderWorldbook({ statData: regionOnlyState, chat: chatFromTownToRegion }).update, /离地标线索检视/);
+
+  const hasLocalActive = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场', {
+    活跃: {
+      evt_01: { 地标: '红丘省-红叶镇', 态: '潜伏', 脉络: '失窃', 现状: '未察觉', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+    },
+  });
+  assert.deepEqual(renderWorldbook({ statData: hasLocalActive, chat: chat10 }), { plot: '', update: '' });
+
+  const inCooldown = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场', {
+    活跃: {},
+    冷却: { '红丘省-红叶镇': '复兴纪元488年-1月-3日' },
+  });
+  assert.deepEqual(renderWorldbook({ statData: inCooldown, chat: chat10 }), { plot: '', update: '' });
+
+  const fullPool = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场', {
+    活跃: {
+      evt_01: { 地标: '红丘省-黑松谷', 态: '潜伏', 脉络: 'a', 现状: 'a', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+      evt_02: { 地标: '红丘省-白石村', 态: '潜伏', 脉络: 'b', 现状: 'b', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+      evt_03: { 地标: '红丘省-风车镇', 态: '潜伏', 脉络: 'c', 现状: 'c', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+    },
+  });
+  assert.deepEqual(renderWorldbook({ statData: fullPool, chat: chat10 }), { plot: '', update: '' });
+
+  // 5) 兄弟插件本轮重型写盘错峰时，驻留轻扫同步退让 +0 Token
+  const siblingBusyState = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场');
+  siblingBusyState.事件.任务情报板 = { 版本: 1, 区域: '风车镇' };
+  assert.deepEqual(renderWorldbook({ statData: siblingBusyState, chat: chat10 }), { plot: '', update: '' });
+
+  // 6) 刚跨地标且恰逢第 10 轮：只走离地标线索检视（检视旧地标），绝不与新地标驻留轻扫冲突；即使旧地标在冷却中也不误扫新地标
+  const prevVillage = makeBaseState('复兴纪元488年-1月-5日', '红丘省-白石村');
+  const chat10Left = buildHiddenChat(10);
+  chat10Left[chat10Left.length - 4] = makeFloorMsg({ isUser: false, mes: '离开白石村。', statData: prevVillage });
+  const res10Left = renderWorldbook({ statData: townState, chat: chat10Left });
+  assert.match(res10Left.update, /离地标线索检视/);
+  assert.doesNotMatch(res10Left.update, /驻留地标伏笔轻扫/);
+
+  const prevInCooldownTown = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场', {
+    活跃: {},
+    冷却: { '红丘省-白石村': '复兴纪元488年-1月-4日' },
+  });
+  assert.deepEqual(renderWorldbook({ statData: prevInCooldownTown, chat: chat10Left }), { plot: '', update: '' });
+
+  // 7) 到期离地演化或退池同轮，与驻留轻扫严格互斥
+  const dueOffstageState = makeBaseState('复兴纪元488年-1月-10日', '红丘省-红叶镇-广场', {
+    活跃: {
+      evt_01: { 地标: '红丘省-黑松谷', 态: '潜伏', 脉络: '谷口异动', 现状: '偶有夜行车辙', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+    },
+  });
+  const dueOffstageRes = renderWorldbook({ statData: dueOffstageState, chat: buildHiddenChat(10, dueOffstageState) });
+  assert.match(dueOffstageRes.update, /本轮离地静默演化/);
+  assert.doesNotMatch(dueOffstageRes.update, /驻留地标伏笔轻扫/);
+});

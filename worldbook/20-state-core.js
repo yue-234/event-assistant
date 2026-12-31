@@ -179,6 +179,7 @@ const _conditionalRevealList = [];
 const _localSyncList = [];
 let _dueAdvanceItem = null;
 let _captureCandidate = null;
+let _stayScanCandidate = null;
 let _archiveTrimCount = 0;
 const _matchedArchiveList = [];
 
@@ -271,6 +272,15 @@ if (_canRun) {
   }
 
   // 4.3 离地标当轮纯伏笔与手尾捕获（与离地推进单轮互斥）
+  const _pickNextEventKey = () => {
+    let nextNum = 1;
+    while (nextNum < 99) {
+      const cand = `evt_${String(nextNum).padStart(2, '0')}`;
+      if (!_usedActiveKeys.has(cand)) return cand;
+      nextNum += 1;
+    }
+    return 'evt_99';
+  };
   const hasPrevInActiveOrRetire = _activeEntries.some((e) => _isSameLandmark(e.placeInfo, _prevLocInfo));
   if (
     !_dueAdvanceItem
@@ -279,20 +289,59 @@ if (_canRun) {
     && !hasPrevInActiveOrRetire
     && !_isOnCooldown(_prevLocInfo)
   ) {
-    let nextNum = 1;
-    let nextKey = 'evt_01';
-    while (nextNum < 99) {
-      const cand = `evt_${String(nextNum).padStart(2, '0')}`;
-      if (!_usedActiveKeys.has(cand)) {
-        nextKey = cand;
-        break;
-      }
-      nextNum += 1;
-    }
     _captureCandidate = {
-      nextKey,
+      nextKey: _pickNextEventKey(),
       landmark: _prevLocInfo.canonical || _prevLocInfo.landmark,
       rawLandmark: _prevLocInfo.landmark,
+    };
+  }
+
+  // 4.3b 同地标驻留期每 5 轮轻扫（免疫滚动隐藏楼层，趁早期伏笔被隐藏前锁进潜伏槽；与其余重型更新及兄弟写盘错峰严格互斥）
+  const hasCurInActiveOrRetire = _activeEntries.some((e) => _isSameLandmark(e.placeInfo, _currentLocInfo));
+  if (
+    !_captureCandidate
+    && !_dueAdvanceItem
+    && !_deferOffstageAdvance
+    && !_isContinueGen
+    && !_justLeftLandmark
+    && ((_tailNonSys && _tailNonSys.is_user === true) || _isReplaceLastAiGen)
+    && _retireList.length === 0
+    && _localRevealList.length === 0
+    && _localSyncList.length === 0
+    && _currentLocInfo.normLandmark
+    && !_currentLocInfo.isRegionOnly
+    && retainedEntries.length < _cfg.maxActive
+    && !hasCurInActiveOrRetire
+    && !_isOnCooldown(_currentLocInfo)
+    && _totalUserTurns >= _cfg.stayScanIntervalTurns
+    && (_totalUserTurns % _cfg.stayScanIntervalTurns === 0)
+  ) {
+    _stayScanCandidate = {
+      nextKey: _pickNextEventKey(),
+      landmark: _currentLocInfo.canonical || _currentLocInfo.landmark,
+      rawLandmark: _currentLocInfo.landmark,
+      recentSnippet: (() => {
+        // 仅在命中每 5 轮驻留轻扫当轮，提取最近 ≤3 条同地标未隐藏 AI 公开摘录（遇跨地标楼层立刻截断，防异地串味）
+        const parts = [];
+        let skipTailAi = _isReplaceLastAiGen;
+        const lowerBound = Math.max(0, _chatList.length - _cfg.floorScanLimit);
+        for (let id = _chatList.length - 1; id >= lowerBound && parts.length < 3; id -= 1) {
+          const msg = _chatList[id];
+          if (!msg || msg.is_system || msg.is_user) continue;
+          if (skipTailAi) {
+            skipTailAi = false;
+            continue;
+          }
+          const st = _readFloorState(id);
+          if (st) {
+            const locText = _txt(_obj(st['世界'])['地点']).trim();
+            if (locText && !_isSameLandmark(_parsePlace(locText), _currentLocInfo)) break;
+          }
+          const snip = _extractPublicSnippet(msg.mes, 100);
+          if (snip) parts.unshift(snip);
+        }
+        return parts.map((p, idx) => `(${idx + 1}) ${p}`).join('；');
+      })(),
     };
   }
 
@@ -350,13 +399,14 @@ if (_hasCooldownObj) _existingSubContainers.push('`/事件/事件助手/冷却`'
 if (_hasArchiveArr) _existingSubContainers.push('`/事件/事件助手/旧事`');
 
 const _activeKeySummary = _activeEntries.map((e) => e.rawKey).join('、');
-const _hasCreateOrAdvance = !!(_captureCandidate || _dueAdvanceItem || _localSyncList.length);
+const _hasCreateOrAdvance = !!(_captureCandidate || _stayScanCandidate || _dueAdvanceItem || _localSyncList.length);
 const _hasPlotOutput = _canRun && _emitPlot && (_localRevealList.length > 0 || _matchedArchiveList.length > 0);
 const _hasCoreUpdateWork = (
   _retireList.length > 0
   || _conditionalRevealList.length > 0
   || !!_dueAdvanceItem
   || !!_captureCandidate
+  || !!_stayScanCandidate
   || _localSyncList.length > 0
 );
 const _hasUpdateOutput = _canRun && _emitUpdate && _hasCoreUpdateWork;
