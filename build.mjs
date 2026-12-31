@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -151,7 +151,7 @@ export function buildAll(rootDir = __dirname) {
   return { outName, outPath, wbJson };
 }
 
-const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+const isDirectRun = process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 if (isDirectRun) {
   const { outName } = buildAll(__dirname);
   console.log(`[build] 已生成 ${outName}（plot=${PLOT_ORDER}, update=${UPDATE_ORDER}）`);

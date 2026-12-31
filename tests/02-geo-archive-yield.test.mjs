@@ -246,14 +246,14 @@ test('旧事双层语义抓回：同大区口语最多 3 条；老家有旧事�
     ],
   });
   assert.match(rOld.plot, /红丘省-赤叶林带东段/);
-  assert.match(rOld.plot, /早已成为陈年往事，绝大多数人没有印象/);
+  assert.match(rOld.plot, /自然淡忘而非刻意隐瞒/);
 
-  // 4) 同大区无询问/回顾信号且无词根命中：+0 Token
+  // 4) 同大区无询问/回顾信号且无词根命中（含裸问号日常问价）：+0 Token
   const rQuiet = renderWorldbook({
     statData: sdOld,
     chat: [
       makeFloorMsg({ isUser: false, mes: '酒馆里很安静。', statData: sdOld }),
-      makeFloorMsg({ isUser: true, mes: '来一盘炖牛肉和两块面包。' }),
+      makeFloorMsg({ isUser: true, mes: '老板，这盘炖牛肉多少钱？' }),
     ],
   });
   assert.equal(rQuiet.plot, '');

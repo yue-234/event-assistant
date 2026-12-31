@@ -155,9 +155,9 @@ if (fs.existsSync(plotTplPath)) {
   if (plotText.includes('**')) {
     errors.push('worldbook/30-tpl-plot.ejs 剧情引导条应保持零加粗');
   }
-  for (const leakWord of ['潜伏', '显化', '余波', '阶段']) {
+  for (const leakWord of ['潜伏', '显化', '余波', '阶段', '节拍', '治安', '商贸', '民生', '势力', '异象']) {
     if (plotText.includes(leakWord)) {
-      errors.push(`worldbook/30-tpl-plot.ejs 前台模板禁止暴露状态或阶段词：${leakWord}`);
+      errors.push(`worldbook/30-tpl-plot.ejs 前台模板禁止暴露状态、类别或节拍词：${leakWord}`);
     }
   }
 }

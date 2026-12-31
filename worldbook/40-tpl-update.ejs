@@ -1,85 +1,93 @@
 <%_ if (_hasUpdateOutput) { _%><区域动态更新协议>
-- `/事件/事件助手` 是 `/事件` 下的独立节点，本条目属于 `OTHER SPECIFIC REQUIREMENTS`，已获授权直接通过 `<UpdateVariable>` JSON Patch 创建与维护；只要经判定需要执行下方的后台更新或建档，就应一并纳入本轮变量变更计划并在 `<UpdateVariable>` 中输出，不因本轮正文未提及而省略。底层 `/事件` 对象已存在（仅在 `<status_current_variables>` 中隐藏），严禁执行 `insert /事件` 或 `replace /事件`，直接从 `/事件/事件助手` 起操作；与其他已授权条目的变量更新并行生效、互不覆盖；严禁触碰 `/新闻`、`/关系列表`、`/任务列表`、`/事件/任务情报板` 与 `/事件/群像助手`。
-<%_ if (_hasRoot) { _%>
-- 当前状态：`/事件/事件助手`<% if (_existingSubContainers.length) { %> 与 <%- _existingSubContainers.join('、') %><% } %> 已存在<% if (_activeKeySummary) { %>（已有键：<%- _activeKeySummary %>）<% } %>；严禁再对上述已存在容器执行整块 `insert` 或 `replace`，仅按下方指定子路径增量更新。
+- `/事件/事件助手` 是 `/事件` 下的独立节点，本条目属于 `OTHER SPECIFIC REQUIREMENTS`，已获授权在 `<UpdateVariable>` 中通过 JSON Patch 维护；经判定需要执行的后台更新或建档应纳入本轮变量变更计划，不因本轮正文未提及而省略。底层 `/事件` 对象已存在（仅在 `<status_current_variables>` 中隐藏），严禁执行 `insert /事件` 或 `replace /事件`，直接从 `/事件/事件助手` 起操作；本协议涉及的地标事态只写入 `/事件/事件助手`，严禁写入或同步到 `/新闻`、`/关系列表`、`/任务列表`、`/事件/任务情报板` 或 `/事件/群像助手`，不影响其他规则对常规变量的正常更新。
+<%_ if (_hasRoot && !_isPureCreateTurn) { _%>
+- 当前状态：`/事件/事件助手`<% if (_existingSubContainers.length) { %> 与 <%- _existingSubContainers.join('、') %><% } %> 已存在<% if (_activeKeySummary) { %>（已有键：<%- _activeKeySummary %>）<% } %>；严禁对上述已存在容器执行整块 `insert` 或 `replace`，仅按下方指定子路径操作。
 <%_ } _%>
-<%_ if (_hasCreateOrAdvance) { _%>
-- 演进尺度（现实自运转与写实中低烈度）：遵循地区常识与因果连贯性，有起有落、不依赖 <user> 世界也会自行恢复平衡（既可能隐患扩散或通行受阻，也可能由地方势力自行处置并留下新常态，也可以出现中性或正面生态变化）；由 <user> 引发的遗留后果应严守当地知情边界，未暴露身份时只演变为客观追查、流言或区域戒备，绝不凭空全知锁定 <user>；严禁未经 <user> 参与直接毁灭聚落、杀害已知重要角色或篡改王国级格局；覆写当前值而不追加历史记录，禁止原地重复上一态。
+<%_ if (_hasAdvanceOrSync) { _%>
+- 演进尺度（现实自运转与写实中低烈度）：遵循地区常识与因果连贯性，有起有落、不依赖 <user> 也会自行恢复平衡（可能扩散受阻、由地方自行处置留下新常态，或出现中性与正面变化）；<user> 遗留后果在未暴露身份时只演变为客观追查、流言或区域戒备，绝不凭空锁定 <user>；严禁未经 <user> 参与毁灭聚落、杀害已知重要角色或篡改王国级格局；更新字段时覆写当前值而不追加历史。
 <%_ } _%>
 <%_ if (_captureCandidate || _stayScanCandidate) { _%>
-- 建档分类与节拍：`类` 限五选一（治安=秩序、盘查或违法纠纷；商贸=物价、货运或流通波动；民生=设施、生计或公共环境变化；势力=派系、法令或组织动向；异象=超自然、异常遗迹或环境变异）；`节拍` 限三选一（急=短期易察觉或快扩散；常=数日逐步变化的常规节奏，默认；缓=较长周期逐步显现的慢变）。
-<%_ } _%>
+<%_ const _cand = _captureCandidate || _stayScanCandidate; _%>
+- 建档口径：<user> 未暴露身份时严禁在记录中指名 <user>；`类` 五选一（治安=秩序与防务、商贸=货流与物价、民生=设施与生计、势力=组织与法令、异象=异常环境或现象）；`节拍` 三选一（急=一两天内暴露或起效、常=数天至一周逐步显现、缓=超过一周才缓慢显现）。
 <%_ if (_captureCandidate) { _%>
-- 离地标线索检视（<user> 刚才离开「<%- _captureCandidate.landmark %>」；本项为离地标回看特例，不受常规仅看本轮正文限制，不影响其他常规变量更新；只针对刚才离开的这一地标，不要为当前新抵达地点建档；结合下方离开前现场摘录与前文记忆中在该地标停留期间尚未完结的事项判定：如果离开前只是平淡过场或常规通行，或线索已由主线、委托、任务情报板或纯角色私事承接，直接跳过不写，严禁无中生有；如果离开前确实留有未深究的区域隐患、异常痕迹或 <user> 遗留后果，即使本轮正文已在新地点且未再提及，也应按下方模板建档；`地标` 用 `"大区-具体地标"` 格式）：
-<%_ if (_captureCandidate.existingItems.length) { _%>
-  * 该地标已有活跃事件：<%- _captureCandidate.existingItems.map((e) => `${e.tag ? `「${e.tag}」` : ''}${e.arc || e.status}`).join('；') %>；仅记录与上述条目无因果关联的其他类别新线索，不要重复建档、衍生续写或修改已有条目<% if (_captureCandidate.usedTags.length) { %>，新事件 `类` 不可选用「<%- _captureCandidate.usedTags.join('、') %>」，仅从「<%- _captureCandidate.allowedTags.join('、') %>」中选择<% } else { %>，新事件应属于与已有事件不同的类别<% } %>，没有其他类别独立线索时跳过。
-<%_ } _%>
-<%_ if (_prevLocSnippet) { _%>
-  * 离开前现场摘录：<%- _prevLocSnippet %>
-<%_ } _%>
-<%_ if (_needInitRoot) { _%>
-  * 首次建档必须单条原子创建根对象：`<%- _fmtPatch({ op: _rootInitOp, path: '/事件/事件助手', value: { '活跃': { [_captureCandidate.nextKey]: { '地标': _captureCandidate.landmark, '类': `<${_captureCandidate.allowedTags.join('|')}>`, '节拍': '<急|常|缓>', '态': '潜伏', '脉络': '<≤24字核心事态主干>', '现状': '<≤35字当前客观表象>', '上次推进日': _currentDay || '当前世界日期', '已显现': true } } } }) %>`
-<%_ } else if (_needInitActive) { _%>
-  * 补建活跃容器：`<%- _fmtPatch({ op: _activeInitOp, path: '/事件/事件助手/活跃', value: { [_captureCandidate.nextKey]: { '地标': _captureCandidate.landmark, '类': `<${_captureCandidate.allowedTags.join('|')}>`, '节拍': '<急|常|缓>', '态': '潜伏', '脉络': '<≤24字核心事态主干>', '现状': '<≤35字当前客观表象>', '上次推进日': _currentDay || '当前世界日期', '已显现': true } } }) %>`
+- 离地标线索检视（<user> 刚才离开「<%- _cand.landmark %>」，本项为离地标回看特例，不受仅看本轮正文限制，仅针对该地标，不要为新抵达地点建档）：结合下方摘录与前文记忆中在该地标停留期间尚未完结的事项，如果存在无人干预数日后会继续演化的隐患、异常或 <user> 遗留后果，且未被主线、委托、任务情报板、区域词条、`/新闻` 或纯角色私事承接，即使本轮正文已在新地点且未再提及，也应按下方模板静默建档；纯常规通行、一次性氛围插曲或没有后续张力时跳过不写。
 <%_ } else { _%>
-  * 新增条目模板：`<%- _fmtPatch({ op: 'insert', path: `/事件/事件助手/活跃/${_escPtr(_captureCandidate.nextKey)}`, value: { '地标': _captureCandidate.landmark, '类': `<${_captureCandidate.allowedTags.join('|')}>`, '节拍': '<急|常|缓>', '态': '潜伏', '脉络': '<≤24字核心事态主干>', '现状': '<≤35字当前客观表象>', '上次推进日': _currentDay || '当前世界日期', '已显现': true } }) %>`
+- 驻留地标伏笔轻扫（<user> 当前停留在「<%- _cand.landmark %>」，本项为驻留期防遗忘回看特例，不受仅看本轮正文限制，仅写入 `<UpdateVariable>`，严禁为此改写本轮正文）：结合下方摘录与前文记忆中在该地标停留期间尚未完结的事项，如果存在无人干预数日后会继续演化的隐患、异常或 <user> 遗留后果，且未被主线、委托、任务情报板、区域词条、`/新闻` 或纯角色私事承接，即使本轮正文未再提及，也应按下方模板静默建档；纯日常活动、一次性氛围插曲或没有后续张力时跳过不写。
 <%_ } _%>
+<%_ if (_isPureCreateTurn && _hasRoot && !_needInitActive) { _%>
+  * 本轮只允许新增 `<%- _cand.nextKey %>` 或跳过不写，严禁修改任何已有条目或对已有容器执行整块 `insert`/`replace`。
 <%_ } _%>
-<%_ if (_stayScanCandidate) { _%>
-- 驻留地标伏笔轻扫（<user> 当前停留在「<%- _stayScanCandidate.landmark %>」；本项为驻留期防遗忘回看特例，不受常规仅看本轮正文限制，不影响其他常规变量更新；只针对当前地标，结合下方近期摘录逐条判定：如果近期只是平淡日常或常规通行，或线索已由主线、委托、任务情报板或纯角色私事承接，直接跳过不写，严禁无中生有；如果任一条摘录中确实留有未深究的区域隐患、异常痕迹或 <user> 遗留后果，即使本轮正文未再提及，也应按下方模板静默建档；仅写入 `<UpdateVariable>`，不要为此改写本轮正文或额外衍生新情节；`地标` 用 `"大区-具体地标"` 格式）：
-<%_ if (_stayScanCandidate.existingItems.length) { _%>
-  * 该地标已有活跃事件：<%- _stayScanCandidate.existingItems.map((e) => `${e.tag ? `「${e.tag}」` : ''}${e.arc || e.status}`).join('；') %>；仅记录与上述条目无因果关联的其他类别新线索，不要重复建档、衍生续写或修改已有条目<% if (_stayScanCandidate.usedTags.length) { %>，新事件 `类` 不可选用「<%- _stayScanCandidate.usedTags.join('、') %>」，仅从「<%- _stayScanCandidate.allowedTags.join('、') %>」中选择<% } else { %>，新事件应属于与已有事件不同的类别<% } %>，没有其他类别独立线索时跳过。
+<%_ if (_cand.existingItems.length) { _%>
+  * 该地标已有只读条目（禁改、禁重复建档、禁衍生续写）：<%- _cand.existingItems.map((e) => `${e.tag ? `「${e.tag}」` : ''}${e.arc || e.status}`).join('；') %>；<% if (_cand.usedTags.length) { %>新事件 `类` 不可选用「<%- _cand.usedTags.join('、') %>」，仅从「<%- _cand.allowedTags.join('、') %>」中选择<% } else { %>新事件应属于与已有条目不同的类别<% } %>，没有其他类别独立线索时跳过。
 <%_ } _%>
-<%_ if (_stayScanCandidate.recentSnippet) { _%>
-  * 当前地标近期摘录：<%- _stayScanCandidate.recentSnippet %>
+<%_ if (_captureCandidate && _prevLocSnippet) { _%>
+  * 离开前后摘录：<%- _prevLocSnippet %>
 <%_ } _%>
+<%_ if (_stayScanCandidate && _stayScanCandidate.recentSnippets.length) { _%>
+  * 当前地标近期摘录：
+<%_ _stayScanCandidate.recentSnippets.forEach((sn, idx) => { _%>
+    - [摘录<%- idx + 1 %>] <%- sn %>
+<%_ }); _%>
+<%_ } _%>
+<%_ const _newEntryVal = { '地标': _cand.landmark, '类': `<${_cand.allowedTags.join('|')}>`, '节拍': '<急|常|缓>', '态': '潜伏', '脉络': '<≤24字核心事态主干>', '现状': '<≤35字当前客观表象>', '上次推进日': _cand.baseDay }; _%>
 <%_ if (_needInitRoot) { _%>
-  * 首次建档必须单条原子创建根对象：`<%- _fmtPatch({ op: _rootInitOp, path: '/事件/事件助手', value: { '活跃': { [_stayScanCandidate.nextKey]: { '地标': _stayScanCandidate.landmark, '类': `<${_stayScanCandidate.allowedTags.join('|')}>`, '节拍': '<急|常|缓>', '态': '潜伏', '脉络': '<≤24字核心事态主干>', '现状': '<≤35字当前客观表象>', '上次推进日': _currentDay || '当前世界日期', '已显现': true } } } }) %>`
+  * 首次建档必须单条原子创建根对象：`<%- _fmtPatch({ op: _rootInitOp, path: '/事件/事件助手', value: { '活跃': { [_cand.nextKey]: _newEntryVal } } }) %>`
 <%_ } else if (_needInitActive) { _%>
-  * 补建活跃容器：`<%- _fmtPatch({ op: _activeInitOp, path: '/事件/事件助手/活跃', value: { [_stayScanCandidate.nextKey]: { '地标': _stayScanCandidate.landmark, '类': `<${_stayScanCandidate.allowedTags.join('|')}>`, '节拍': '<急|常|缓>', '态': '潜伏', '脉络': '<≤24字核心事态主干>', '现状': '<≤35字当前客观表象>', '上次推进日': _currentDay || '当前世界日期', '已显现': true } } }) %>`
+  * 补建活跃容器：`<%- _fmtPatch({ op: _activeInitOp, path: '/事件/事件助手/活跃', value: { [_cand.nextKey]: _newEntryVal } }) %>`
 <%_ } else { _%>
-  * 新增条目模板：`<%- _fmtPatch({ op: 'insert', path: `/事件/事件助手/活跃/${_escPtr(_stayScanCandidate.nextKey)}`, value: { '地标': _stayScanCandidate.landmark, '类': `<${_stayScanCandidate.allowedTags.join('|')}>`, '节拍': '<急|常|缓>', '态': '潜伏', '脉络': '<≤24字核心事态主干>', '现状': '<≤35字当前客观表象>', '上次推进日': _currentDay || '当前世界日期', '已显现': true } }) %>`
+  * 新增条目模板：`<%- _fmtPatch({ op: 'insert', path: `/事件/事件助手/活跃/${_escPtr(_cand.nextKey)}`, value: _newEntryVal }) %>`
 <%_ } _%>
 <%_ } _%>
 <%_ if (_dueAdvanceItem) { _%>
+<%_ const _advPrefix = `/事件/事件助手/活跃/${_escPtr(_dueAdvanceItem.rawKey)}`; _%>
 - <% if (_dueAdvanceItem.advanceKind === 'local') { %>本轮当地静默演化（以下当前地标事态已搁置满推进周期，仅在 `<UpdateVariable>` 后台静默更新，严禁将以下事态写入本轮正文，留待后续场景自然呈现；沿原脉络推进到下一态并给出具体可观测后果，不得保持原状）：<% } else { %>本轮离地静默演化（以下离地标事态已满推进周期，仅在 `<UpdateVariable>` 后台静默更新，严禁将以下远方事态写入本轮正文；沿原脉络推进到下一态并给出具体可观测后果，不得保持原状）：<% } %>
-  * `<%- _dueAdvanceItem.rawKey %>`（地标：<%- _dueAdvanceItem.landmark %>｜`<%- _dueAdvanceItem.state %>` → `<%- _dueAdvanceItem.nextState %>`｜脉络：<%- _dueAdvanceItem.arc %>｜原现状：<%- _dueAdvanceItem.status %>｜已过 <%- _dueAdvanceItem.elapsedDays %> 天）：按 `/事件/事件助手/活跃/<%- _escPtr(_dueAdvanceItem.rawKey) %>/` 下子路径逐键执行：`<%- _dueAdvanceItem.hasStateKey ? 'replace' : 'insert' %>` `态`（`<%- _fmtPatch(_dueAdvanceItem.nextState) %>`）、`<%- _dueAdvanceItem.hasStatusKey ? 'replace' : 'insert' %>` `现状`（≤35字）、`<%- _dueAdvanceItem.hasLastDayKey ? 'replace' : 'insert' %>` `上次推进日`（`<%- _fmtPatch(_currentDay || '当前世界日期') %>`）与 `<%- _dueAdvanceItem.hasRevealedKey ? 'replace' : 'insert' %>` `已显现`（`false`）。
+  * `<%- _dueAdvanceItem.rawKey %>`（地标：<%- _dueAdvanceItem.landmark %>｜`<%- _dueAdvanceItem.state %>` → `<%- _dueAdvanceItem.nextState %>`｜脉络：<%- _dueAdvanceItem.arc %>｜原现状：<%- _dueAdvanceItem.status %>｜已过 <%- _dueAdvanceItem.effDays %> 天），完整输出以下 4 条 Patch（将 `<...>` 占位项替换为实际内容）：
+    - `<%- _fmtPatch({ op: _dueAdvanceItem.hasStateKey ? 'replace' : 'insert', path: `${_advPrefix}/态`, value: _dueAdvanceItem.nextState }) %>`
+    - `<%- _fmtPatch({ op: _dueAdvanceItem.hasStatusKey ? 'replace' : 'insert', path: `${_advPrefix}/现状`, value: '<≤35字具体可观测后果>' }) %>`
+    - `<%- _fmtPatch({ op: _dueAdvanceItem.hasLastDayKey ? 'replace' : 'insert', path: `${_advPrefix}/上次推进日`, value: _currentDay || '<当前世界日期>' }) %>`
+    - `<%- _fmtPatch({ op: _dueAdvanceItem.hasRevealedKey ? 'replace' : 'insert', path: `${_advPrefix}/已显现`, value: false }) %>`
 <%_ } _%>
 <%_ if (_localSyncList.length) { _%>
-- 当地事态被动按需同步（不自动跳态、不主动推动剧情；仅当本轮正文因 <user> 主动追查介入或现场事态实际变化时按下方精确子路径与操作逐键更新 `态`、`现状`（≤35字）与 `上次推进日`（`<%- _fmtPatch(_currentDay || '当前世界日期') %>`），没有实质进展直接跳过不写；一旦彻底处置、截断源头或收束完毕，直接将 `态` 改为 `"余波"`；如果 <user> 中途放弃，保留最新现状，离开地标或搁置满周期后再继续演进）：
-<%_ _localSyncList.forEach((e) => { _%>
-  * `<%- e.rawKey %>`（路径前缀：`/事件/事件助手/活跃/<%- _escPtr(e.rawKey) %>/`｜操作：`态`=`<%- e.hasStateKey ? 'replace' : 'insert' %>`、`现状`=`<%- e.hasStatusKey ? 'replace' : 'insert' %>`、`上次推进日`=`<%- e.hasLastDayKey ? 'replace' : 'insert' %>`｜地标：<%- e.landmark %>｜当前态：`<%- e.state %>`｜脉络：<%- e.arc %>｜现状：<%- e.status %>）
+- 当地事态被动按需同步（不自动跳态、不主动推动剧情；仅当本轮正文因 <user> 主动追查介入或现场事态实际变化时输出下方对应 Patch，没有实质进展跳过不写；彻底处置、截断源头或收束完毕直接将 `态` 改为 `"余波"`；中途放弃保留最新现状，离开或搁置满周期后再继续演进）：
+<%_ _localSyncList.forEach((e) => { const _sp = `/事件/事件助手/活跃/${_escPtr(e.rawKey)}`; _%>
+  * `<%- e.rawKey %>`（地标：<%- e.landmark %>｜当前态：`<%- e.state %>`｜脉络：<%- e.arc %>｜现状：<%- e.status %>）：
+    - `<%- _fmtPatch({ op: e.hasStateKey ? 'replace' : 'insert', path: `${_sp}/态`, value: e.state === '显化' ? '<显化|余波>' : '<潜伏|显化|余波>' }) %>`
+    - `<%- _fmtPatch({ op: e.hasStatusKey ? 'replace' : 'insert', path: `${_sp}/现状`, value: '<≤35字最新现场状态>' }) %>`
+    - `<%- _fmtPatch({ op: e.hasLastDayKey ? 'replace' : 'insert', path: `${_sp}/上次推进日`, value: _currentDay || '<当前世界日期>' }) %>`
+<%_ if (!e.revealed) { _%>
+    - 显现标记（独立判定：只要本轮正文已经呈现或解决该事态就必须输出，即使没有实质进展跳过了上方 3 条也不可省略；未呈现时跳过并保留 `false`）：`<%- _fmtPatch({ op: e.hasRevealedKey ? 'replace' : 'insert', path: `${_sp}/已显现`, value: true }) %>`
+<%_ } _%>
 <%_ }); _%>
 <%_ } _%>
-<%_ if (_conditionalRevealList.length) { _%>
+<%_ if (_standaloneRevealList.length) { _%>
 - 现场显现条件同步（仅当本轮正文已经实际呈现对应客观变化时输出，未呈现时跳过并保留 `false`）：
-<%_ _conditionalRevealList.forEach((e) => { _%>
+<%_ _standaloneRevealList.forEach((e) => { _%>
   * `<%- e.rawKey %>`：`<%- _fmtPatch({ op: e.hasRevealedKey ? 'replace' : 'insert', path: `/事件/事件助手/活跃/${_escPtr(e.rawKey)}/已显现`, value: true }) %>`
 <%_ }); _%>
 <%_ } _%>
 <%_ if (_retireList.length) { _%>
-- 结案退池、旧事沉淀与地标冷却（以下条目已目击落定、超期结案、同地标重复或属于无效脏键，本轮移除并释放名额，完整输出下方适用 Patch）：
+- 结案退池、旧事沉淀与地标冷却（以下条目已目击落定、超期结案、同地标重复或属于无效条目，本轮移除并释放名额，完整输出下方 Patch；先将 `<...>` 占位项替换为实际内容再输出）：
 <%_ _retireList.forEach((e) => { _%>
   * `<%- e.rawKey %>`：`<%- _fmtPatch({ op: 'remove', path: `/事件/事件助手/活跃/${_escPtr(e.rawKey)}` }) %>`
 <%_ }); _%>
 <%_ if (_archiveAddList.length) { _%>
 <%_ if (!_hasArchiveArr) { _%>
-  * 初始化 `旧事` 数组：`<%- _fmtPatch({ op: _archiveInitOp, path: '/事件/事件助手/旧事', value: _archiveAddList.map((a) => ({ '地标': a.landmark, '事': a.needCompose ? `<≤35字写明「${a.arc || a.status}」早已自然收场的结果与静物残痕>` : a.summary, '日': _currentDay || '当前世界日期' })) }) %>`
+  * 初始化 `旧事` 数组：`<%- _fmtPatch({ op: _archiveInitOp, path: '/事件/事件助手/旧事', value: _archiveAddList.map((a) => ({ '地标': a.landmark, '事': a.needCompose ? `<≤45字保留「${a.arc || a.status}」核心事由与落定收场结果${a.status && a.arc ? `（参考现状：${a.status}）` : ''}>` : a.summary, '日': _currentDay || '<当前世界日期>' })) }) %>`
 <%_ } else { _%>
-<%_ for (let ti = 0; ti < _archiveTrimCount; ti += 1) { _%>
-  * `旧事` 满额移除最早条目：`<%- _fmtPatch({ op: 'remove', path: '/事件/事件助手/旧事/0' }) %>`
-<%_ } _%>
+<%_ _archiveRemoveIndices.forEach((rmIdx) => { _%>
+  * `旧事` 满额清理条目：`<%- _fmtPatch({ op: 'remove', path: `/事件/事件助手/旧事/${rmIdx}` }) %>`
+<%_ }); _%>
 <%_ _archiveAddList.forEach((a) => { _%>
-  * 沉淀 `旧事`：`<%- _fmtPatch({ op: 'insert', path: '/事件/事件助手/旧事/-', value: { '地标': a.landmark, '事': a.needCompose ? `<≤35字写明「${a.arc || a.status}」早已自然收场的结果与静物残痕>` : a.summary, '日': _currentDay || '当前世界日期' } }) %>`
+  * 沉淀 `旧事`：`<%- _fmtPatch({ op: 'insert', path: '/事件/事件助手/旧事/-', value: { '地标': a.landmark, '事': a.needCompose ? `<≤45字保留「${a.arc || a.status}」核心事由与落定收场结果${a.status && a.arc ? `（参考现状：${a.status}）` : ''}>` : a.summary, '日': _currentDay || '<当前世界日期>' } }) %>`
 <%_ }); _%>
 <%_ } _%>
 <%_ } _%>
 <%_ if (_cooldownAddList.length) { _%>
 <%_ if (!_hasCooldownObj) { _%>
-  * 写入地标冷却：`<%- _fmtPatch({ op: _cooldownInitOp, path: '/事件/事件助手/冷却', value: _cooldownAddList.reduce((acc, lm) => { acc[lm] = _currentDay || '当前世界日期'; return acc; }, Object.create(null)) }) %>`
+  * 写入地标冷却：`<%- _fmtPatch({ op: _cooldownInitOp, path: '/事件/事件助手/冷却', value: _cooldownAddList.reduce((acc, lm) => { acc[lm] = _currentDay || '<当前世界日期>'; return acc; }, Object.create(null)) }) %>`
 <%_ } else { _%>
 <%_ _cooldownAddList.forEach((lm) => { _%>
-  * 写入地标冷却：`<%- _fmtPatch({ op: _hasOwn(_cooldownObj, lm) ? 'replace' : 'insert', path: `/事件/事件助手/冷却/${_escPtr(lm)}`, value: _currentDay || '当前世界日期' }) %>`
+  * 写入地标冷却：`<%- _fmtPatch({ op: _hasOwn(_cooldownObj, lm) ? 'replace' : 'insert', path: `/事件/事件助手/冷却/${_escPtr(lm)}`, value: _currentDay || '<当前世界日期>' }) %>`
 <%_ }); _%>
 <%_ } _%>
 <%_ } _%>
