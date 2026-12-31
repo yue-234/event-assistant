@@ -1,0 +1,21 @@
+<%_ {
+// 事件助手（Event Assistant）双条目 EJS 世界书单源模板
+// 项目地址：https://github.com/yue-234/event-assistant
+// @ev-version v0.1.0-test.1
+// @ev-role all
+const _evRole = 'all';
+const _emitPlot = _evRole !== 'update';
+const _emitUpdate = _evRole !== 'plot';
+const _cfg = {
+  maxActive: 3,
+  advanceCycleDays: 4,
+  staleExpireDays: 60,
+  cooldownDays: 4,
+  maxArchive: 100,
+  maxSameRegionRecall: 3,
+  maxCrossRegionRecall: 1,
+  recallRecentDays: 30,
+  recallMidDays: 90,
+  floorScanLimit: 24,
+  minEntityGramLen: 2,
+};

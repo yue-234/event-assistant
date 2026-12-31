@@ -1,0 +1,19 @@
+{
+  "name": "destined-poem-event-assistant",
+  "version": "0.1.0-test.1",
+  "private": true,
+  "type": "module",
+  "description": "面向《命定之诗》的具体地标动态与因果演进轻量世界书扩展（事件助手）",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "lint": "node tools/check-repo.mjs",
+    "check": "npm run build && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "ejs": "^3.1.10"
+  }
+}
