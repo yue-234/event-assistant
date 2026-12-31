@@ -1,15 +1,14 @@
 <%_ {
 // 事件助手（Event Assistant）双条目 EJS 世界书单源模板
 // 项目地址：https://github.com/yue-234/event-assistant
-// @ev-version v0.1.0-test.4
+// @ev-version v0.1.0-test.5
 // @ev-role all
 const _evRole = 'all';
 const _emitPlot = _evRole !== 'update';
 const _emitUpdate = _evRole !== 'plot';
 const _cfg = {
-  maxActive: 3,
-  advanceCycleDays: 4,
-  staleExpireDays: 60,
+  maxActive: 6,
+  maxPerLandmark: 2,
   cooldownDays: 4,
   maxArchive: 100,
   maxSameRegionRecall: 3,
@@ -19,4 +18,10 @@ const _cfg = {
   floorScanLimit: 24,
   minEntityGramLen: 2,
   stayScanIntervalTurns: 5,
+  tags: ['治安', '商贸', '民生', '势力', '异象'],
+  tempoMap: {
+    急: { offstageAdvanceDays: 1, localUnfreezeDays: 2, aftermathArchiveDays: 7, staleExpireDays: 15 },
+    常: { offstageAdvanceDays: 4, localUnfreezeDays: 6, aftermathArchiveDays: 15, staleExpireDays: 60 },
+    缓: { offstageAdvanceDays: 8, localUnfreezeDays: 12, aftermathArchiveDays: 30, staleExpireDays: 90 },
+  },
 };

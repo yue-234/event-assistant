@@ -33,6 +33,22 @@ const _normState = (raw) => {
   if (s === '余波' || s === '显化' || s === '潜伏') return s;
   return '潜伏';
 };
+const _normTempo = (raw) => {
+  const s = _txt(raw).trim();
+  if (s === '急' || s === '缓' || s === '常') return s;
+  return '常';
+};
+const _normTag = (raw) => {
+  const s = _txt(raw).trim();
+  return _cfg.tags.includes(s) ? s : '';
+};
+const _stateRank = (s) => (s === '余波' ? 3 : (s === '显化' ? 2 : 1));
+const _cmpElapsedDesc = (a, b) => {
+  const ae = a.elapsedDays === null ? -Infinity : a.elapsedDays;
+  const be = b.elapsedDays === null ? -Infinity : b.elapsedDays;
+  if (ae === be) return 0;
+  return be > ae ? 1 : -1;
+};
 const _isBoolTrue = (v) => v === true || _txt(v).trim().toLowerCase() === 'true';
 
 // 1) 解析活跃条目
@@ -55,16 +71,23 @@ for (const [rawKey, rawVal] of Object.entries(_activeObj)) {
   }
   const placeInfo = _parsePlace(landmark);
   const state = _normState(rawVal['态']);
+  const tempo = _normTempo(rawVal['节拍']);
+  const tempoCfg = _cfg.tempoMap[tempo];
+  const tag = _normTag(rawVal['类']);
   const lastDay = _normalizeDay(rawVal['上次推进日']);
   const elapsedDays = lastDay && _currentDay ? _diffDays(lastDay, _currentDay) : null;
   const revealed = _isBoolTrue(rawVal['已显现']);
   const isLocal = _isSameLandmark(placeInfo, _currentLocInfo);
-  const isStale = elapsedDays !== null && elapsedDays >= _cfg.staleExpireDays;
+  const isStale = elapsedDays !== null && elapsedDays >= tempoCfg.staleExpireDays;
+  const isOffstageAftermathDue = !isLocal && state === '余波' && elapsedDays !== null && elapsedDays >= tempoCfg.aftermathArchiveDays;
   _activeEntries.push({
     rawKey,
     landmark: placeInfo.canonical || landmark,
     placeInfo,
     state,
+    tempo,
+    tempoCfg,
+    tag,
     arc,
     status,
     lastDay,
@@ -72,6 +95,7 @@ for (const [rawKey, rawVal] of Object.entries(_activeObj)) {
     revealed,
     isLocal,
     isStale,
+    isOffstageAftermathDue,
     hasRevealedKey: _hasOwn(rawVal, '已显现'),
     hasStateKey: _hasOwn(rawVal, '态'),
     hasStatusKey: _hasOwn(rawVal, '现状'),
@@ -186,17 +210,23 @@ const _matchedArchiveList = [];
 const _canRun = !_inCombat && !_upstreamYield;
 
 if (_canRun) {
+  const tempRetained = [];
   const retainedEntries = [];
   const cooldownSeen = new Set();
 
-  // 4.1 清理脏键与判定退池
+  // 4.1 清理脏键与判定退池（含离地余波分档提前无损归档）
   for (const dk of _dirtyActiveKeys) {
     _retireList.push({ rawKey: dk, reason: 'dirty' });
   }
   for (const e of _activeEntries) {
     const normalClose = e.state === '余波' && e.revealed === true;
-    if (normalClose || e.isStale) {
-      _retireList.push({ rawKey: e.rawKey, landmark: e.landmark, reason: normalClose ? 'closed' : 'stale' });
+    const earlyArchive = e.isOffstageAftermathDue;
+    if (normalClose || earlyArchive || e.isStale) {
+      _retireList.push({
+        rawKey: e.rawKey,
+        landmark: e.landmark,
+        reason: normalClose ? 'closed' : (earlyArchive ? 'aftermath' : 'stale'),
+      });
       if (e.state === '余波') {
         const hasStatus = !!e.status;
         _archiveAddList.push({
@@ -215,10 +245,26 @@ if (_canRun) {
           needCompose: true,
         });
       }
-      if (normalClose && e.landmark && !cooldownSeen.has(e.placeInfo.normLandmark)) {
-        cooldownSeen.add(e.placeInfo.normLandmark);
-        _cooldownAddList.push(e.landmark);
+      if (normalClose && e.landmark && !_unsafeKeys.has(e.landmark)) {
+        const cdKey = `${e.placeInfo.normRegion || ''}|${e.placeInfo.normLandmark}`;
+        if (!cooldownSeen.has(cdKey)) {
+          cooldownSeen.add(cdKey);
+          _cooldownAddList.push(e.landmark);
+        }
       }
+    } else {
+      tempRetained.push(e);
+    }
+  }
+  // 4.1b 同地标重复类去重（仅在留存条目中比对，避免因本轮将退池条目误删存活项；不归档不写冷却）
+  const dedupSorted = tempRetained.slice().sort((a, b) => (
+    (_stateRank(b.state) - _stateRank(a.state))
+    || _cmpElapsedDesc(a, b)
+    || (a.rawKey < b.rawKey ? -1 : 1)
+  ));
+  for (const e of dedupSorted) {
+    if (e.tag && retainedEntries.some((k) => k.tag === e.tag && _isSameLandmark(k.placeInfo, e.placeInfo))) {
+      _retireList.push({ rawKey: e.rawKey, landmark: e.landmark, reason: 'dup' });
     } else {
       retainedEntries.push(e);
     }
@@ -233,45 +279,61 @@ if (_canRun) {
     _archiveTrimCount = Math.max(0, _archiveArr.length + _archiveAddList.length - _cfg.maxArchive);
   }
 
-  // 4.2 留存条目：本地显现、本地被动按需同步与离地到期演化
+  // 4.2 留存条目：先选出本地显现（单城单轮至多 1 条），再判被动按需同步、当地解冻与离地到期演化
   const lastUserLower = _lastUserText.toLowerCase();
+  const localUnrevealed = retainedEntries.filter((e) => e.isLocal && !e.revealed);
+  let revealedNowItem = null;
+  if (localUnrevealed.length > 0) {
+    localUnrevealed.sort((a, b) => (
+      (_stateRank(b.state) - _stateRank(a.state))
+      || _cmpElapsedDesc(a, b)
+      || (a.rawKey < b.rawKey ? -1 : 1)
+    ));
+    revealedNowItem = localUnrevealed[0];
+    _localRevealList.push(revealedNowItem);
+    _conditionalRevealList.push(revealedNowItem);
+  }
   const dueCandidates = [];
   for (const e of retainedEntries) {
     if (e.isLocal) {
-      let revealedNow = false;
-      if (!e.revealed) {
-        _localRevealList.push(e);
-        _conditionalRevealList.push(e);
-        revealedNow = true;
-      }
-      const grams = _extractEntityGrams(`${e.placeInfo.landmark} ${e.arc} ${e.status}`);
-      const mentioned = _countGramHits(lastUserLower, grams) > 0;
-      // 仅当玩家消息确实在追查或提及该事态时才放行被动同步，避免重返首次目击轮与条件显现规则互相干扰
-      if (mentioned && (e.state !== '余波' || e.revealed)) {
+      // 仅对已显现或本轮正被选入显现的条目开放被动同步，且词根只取脉络/现状，避免纯提地标名误触同步或泄露被限显的另一条目
+      const canSync = e.revealed === true || e === revealedNowItem;
+      const grams = canSync ? _extractEntityGrams(`${e.arc} ${e.status}`) : [];
+      const mentioned = grams.length > 0 && _countGramHits(lastUserLower, grams) > 0;
+      if (canSync && mentioned && (e.state !== '余波' || e.revealed)) {
         _localSyncList.push(e);
+      } else if (
+        e.revealed === true
+        && (e.state === '潜伏' || e.state === '显化')
+        && e.elapsedDays !== null
+        && e.elapsedDays >= e.tempoCfg.localUnfreezeDays
+      ) {
+        // 住家户同地标解冻：仅推进已显现过且本轮未被玩家主动追查的条目，防止睡跳过中段高潮
+        const cycleDays = e.tempoCfg.localUnfreezeDays;
+        dueCandidates.push({
+          ...e,
+          advanceKind: 'local',
+          cycleDays,
+          forceAdvance: e.elapsedDays >= cycleDays * 2,
+          overdueRatio: e.elapsedDays / cycleDays,
+        });
       }
     } else if (
       (e.state === '潜伏' || e.state === '显化')
       && e.elapsedDays !== null
-      && e.elapsedDays >= _cfg.advanceCycleDays
+      && e.elapsedDays >= e.tempoCfg.offstageAdvanceDays
     ) {
-      dueCandidates.push(e);
+      const cycleDays = e.tempoCfg.offstageAdvanceDays;
+      dueCandidates.push({
+        ...e,
+        advanceKind: 'offstage',
+        cycleDays,
+        forceAdvance: e.elapsedDays >= cycleDays * 2,
+        overdueRatio: e.elapsedDays / cycleDays,
+      });
     }
   }
 
-  if (dueCandidates.length > 0) {
-    dueCandidates.sort((a, b) => (b.elapsedDays - a.elapsedDays) || (a.rawKey < b.rawKey ? -1 : 1));
-    const pick = dueCandidates[0];
-    // 兄弟插件本轮重型后台写盘时错峰顺延 1 轮；但已超 2 个周期（8 天）强制推进防永久饿死
-    if (!_deferOffstageAdvance || pick.elapsedDays >= _cfg.advanceCycleDays * 2) {
-      _dueAdvanceItem = {
-        ...pick,
-        nextState: pick.state === '潜伏' ? '显化' : '余波',
-      };
-    }
-  }
-
-  // 4.3 离地标当轮纯伏笔与手尾捕获（与离地推进单轮互斥）
   const _pickNextEventKey = () => {
     let nextNum = 1;
     while (nextNum < 99) {
@@ -281,23 +343,67 @@ if (_canRun) {
     }
     return 'evt_99';
   };
-  const hasPrevInActiveOrRetire = _activeEntries.some((e) => _isSameLandmark(e.placeInfo, _prevLocInfo));
+  const _buildSlotMeta = (placeInfo) => {
+    const existing = retainedEntries.filter((e) => _isSameLandmark(e.placeInfo, placeInfo));
+    const usedTags = Array.from(new Set(existing.map((e) => e.tag).filter(Boolean)));
+    const allowedTags = _cfg.tags.filter((t) => !usedTags.includes(t));
+    return { existing, usedTags, allowedTags };
+  };
+
+  // 4.3 离地标当轮捕获优先于后台演化（防止 急 档跨城连跑挤掉唯一一次离城建档窗口）
+  const prevMeta = _justLeftLandmark ? _buildSlotMeta(_prevLocInfo) : null;
+  const prevClosingNow = _justLeftLandmark && _retireList.some((r) => (
+    (r.reason === 'closed' || r.reason === 'aftermath')
+    && r.landmark
+    && _isSameLandmark(_parsePlace(r.landmark), _prevLocInfo)
+  ));
   if (
-    !_dueAdvanceItem
-    && _justLeftLandmark
+    _justLeftLandmark
     && retainedEntries.length < _cfg.maxActive
-    && !hasPrevInActiveOrRetire
+    && prevMeta.existing.length < _cfg.maxPerLandmark
+    && prevMeta.allowedTags.length > 0
     && !_isOnCooldown(_prevLocInfo)
+    && !prevClosingNow
   ) {
     _captureCandidate = {
       nextKey: _pickNextEventKey(),
       landmark: _prevLocInfo.canonical || _prevLocInfo.landmark,
       rawLandmark: _prevLocInfo.landmark,
+      existingItems: prevMeta.existing,
+      usedTags: prevMeta.usedTags,
+      allowedTags: prevMeta.allowedTags,
     };
   }
 
-  // 4.3b 同地标驻留期每 5 轮轻扫（免疫滚动隐藏楼层，趁早期伏笔被隐藏前锁进潜伏槽；与其余重型更新及兄弟写盘错峰严格互斥）
-  const hasCurInActiveOrRetire = _activeEntries.some((e) => _isSameLandmark(e.placeInfo, _currentLocInfo));
+  // 4.3b 静默演化（离地到期与当地解冻共享单轮 1 条槽位，与离地标捕获互斥，防饿死优先且按超期倍率公平排序）
+  if (!_captureCandidate && dueCandidates.length > 0) {
+    const eligibleDue = dueCandidates.filter((c) => !(c.advanceKind === 'local' && !c.forceAdvance && _localRevealList.length > 0));
+    if (eligibleDue.length > 0) {
+      eligibleDue.sort((a, b) => {
+        if (a.forceAdvance !== b.forceAdvance) return a.forceAdvance ? -1 : 1;
+        // 同为强推项时按真实已等待天数优先，避免短周期事件长期反超饿死缓档
+        if (a.forceAdvance && b.forceAdvance) {
+          return _cmpElapsedDesc(a, b) || (a.rawKey < b.rawKey ? -1 : 1);
+        }
+        const ratioDiff = b.overdueRatio - a.overdueRatio;
+        if (Math.abs(ratioDiff) > 1e-6) return ratioDiff;
+        return _cmpElapsedDesc(a, b) || (a.rawKey < b.rawKey ? -1 : 1);
+      });
+      const pick = eligibleDue[0];
+      // 兄弟插件本轮重型后台写盘时错峰顺延 1 轮；达到 2 个对应周期时强制推进防永久饿死
+      if (!_deferOffstageAdvance || pick.forceAdvance) {
+        _dueAdvanceItem = {
+          ...pick,
+          nextState: pick.state === '潜伏' ? '显化' : '余波',
+        };
+      }
+    }
+  }
+
+  // 4.3c 同地标驻留期每 5 轮轻扫（单城上限 2 槽且同类互斥；免疫滚动隐藏楼层；与其余重型更新及兄弟写盘错峰严格互斥）
+  const curMeta = _currentLocInfo.normLandmark && !_currentLocInfo.isRegionOnly
+    ? _buildSlotMeta(_currentLocInfo)
+    : null;
   if (
     !_captureCandidate
     && !_dueAdvanceItem
@@ -308,10 +414,10 @@ if (_canRun) {
     && _retireList.length === 0
     && _localRevealList.length === 0
     && _localSyncList.length === 0
-    && _currentLocInfo.normLandmark
-    && !_currentLocInfo.isRegionOnly
+    && !!curMeta
     && retainedEntries.length < _cfg.maxActive
-    && !hasCurInActiveOrRetire
+    && curMeta.existing.length < _cfg.maxPerLandmark
+    && curMeta.allowedTags.length > 0
     && !_isOnCooldown(_currentLocInfo)
     && _totalUserTurns >= _cfg.stayScanIntervalTurns
     && (_totalUserTurns % _cfg.stayScanIntervalTurns === 0)
@@ -320,6 +426,9 @@ if (_canRun) {
       nextKey: _pickNextEventKey(),
       landmark: _currentLocInfo.canonical || _currentLocInfo.landmark,
       rawLandmark: _currentLocInfo.landmark,
+      existingItems: curMeta.existing,
+      usedTags: curMeta.usedTags,
+      allowedTags: curMeta.allowedTags,
       recentSnippet: (() => {
         // 仅在命中每 5 轮驻留轻扫当轮，提取最近 ≤3 条同地标未隐藏 AI 公开摘录（遇跨地标楼层立刻截断，防异地串味）
         const parts = [];

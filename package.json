@@ -1,6 +1,6 @@
 {
   "name": "destined-poem-event-assistant",
-  "version": "0.1.0-test.4",
+  "version": "0.1.0-test.5",
   "private": true,
   "type": "module",
   "description": "面向《命定之诗》的具体地标动态与因果演进轻量世界书扩展（事件助手）",

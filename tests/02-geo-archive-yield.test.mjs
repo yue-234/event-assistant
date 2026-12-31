@@ -140,6 +140,27 @@ test('真实原卡 4 层地理树（含 continent 根与 is_geographic:false）�
     ],
   });
   assert.equal(rRegionOnly.plot, '');
+
+  // 5) 城镇内常见子点（市集、商街、药剂铺、地下室等）正确归属至所属城镇，不被误裁为独立地标
+  for (const [subLoc, nextLoc, expectCity] of [
+    ['红丘省-红叶镇-市集', '红丘省-风车镇-镇口', '红丘省-红叶镇'],
+    ['红丘省-风车镇-商街', '红丘省-红叶镇-镇口', '红丘省-风车镇'],
+    ['红丘省-红叶镇-药剂铺', '红丘省-风车镇-镇口', '红丘省-红叶镇'],
+  ]) {
+    const pSd = makeState('复兴纪元488年-1月-2日', subLoc, {});
+    const cSd = makeState('复兴纪元488年-1月-2日', nextLoc, {});
+    const subRes = renderWorldbook({
+      statData: cSd,
+      localVars: { runtime_geo_compact_data: realGeo },
+      chat: [
+        makeFloorMsg({ isUser: false, mes: '离开原地。', statData: pSd }),
+        makeFloorMsg({ isUser: true, mes: '赶路去下个镇。' }),
+        makeFloorMsg({ isUser: false, mes: '到达新镇。', statData: cSd }),
+        makeFloorMsg({ isUser: true, mes: '歇脚。' }),
+      ],
+    });
+    assert.ok(subRes.update.includes(`「${expectCity}」`), `预期归属 ${expectCity}，实际未命中：${subLoc}`);
+  }
 });
 
 test('原卡每月固定 30 天历法（2月30日→3月1日 = 1天）不误清冷却、不输出负天数', () => {
@@ -361,7 +382,7 @@ test('战斗态（含末尾 AI 战报）、原卡主线与《任务助手》高�
   assert.notEqual(renderWorldbook({ statData: emptyRaceSd, chat: normalChat }).plot, '');
 });
 
-test('兄弟插件重型写盘错峰（仅顺延 4~7 天离地演化，8 天防饿死强推，不阻断显现/退池/建档）', () => {
+test('兄弟插件重型写盘错峰（顺延静默演化含当地解冻，达 2 倍周期防饿死强推，不阻断显现/退池/建档）', () => {
   const normalChat = [
     { is_user: false, is_system: false, mes: '日常到达码头。' },
     { is_user: true, is_system: false, mes: '去码头转转。' },

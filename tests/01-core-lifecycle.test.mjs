@@ -113,7 +113,7 @@ test('离开具体地标当轮原子建根捕获，并严格验证 swipe / conti
   assert.deepEqual(continueRes, { plot: '', update: '' });
 });
 
-test('活跃池满 3 槽、同地标判重、4 天冷却与离地推进单轮互斥均严格生效', () => {
+test('活跃池满 6 槽、4 天冷却、离地捕获优先于后台演化与子键 replace/insert 均严格生效', () => {
   const prevState = makeBaseState('复兴纪元488年-1月-6日', '红丘省-白石村');
   const curBase = (ea) => makeBaseState('复兴纪元488年-1月-6日', '红丘省-红叶镇', ea);
 
@@ -124,12 +124,15 @@ test('活跃池满 3 槽、同地标判重、4 天冷却与离地推进单轮互
     makeFloorMsg({ isUser: true, mes: '进城逛逛。' }),
   ];
 
-  // 1) 满 3 槽不硬踢、不新捕获
+  // 1) 满 6 槽不硬踢、不新捕获
   const fullState = curBase({
     活跃: {
-      evt_01: { 地标: '红丘省-黑松谷', 态: '潜伏', 脉络: '矿脉异动', 现状: '谷口有异常足迹', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
-      evt_02: { 地标: '青风省-渡口镇', 态: '潜伏', 脉络: '盐船延迟', 现状: '码头货价微动', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
-      evt_03: { 地标: '青风省-北岸营', 态: '潜伏', 脉络: '商队换道', 现状: '旧路行人稀少', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+      evt_01: { 地标: '红丘省-黑松谷', 类: '异象', 态: '潜伏', 脉络: '矿脉异动', 现状: '谷口有异常足迹', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+      evt_02: { 地标: '青风省-渡口镇', 类: '商贸', 态: '潜伏', 脉络: '盐船延迟', 现状: '码头货价微动', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+      evt_03: { 地标: '青风省-北岸营', 类: '商贸', 态: '潜伏', 脉络: '商队换道', 现状: '旧路行人稀少', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+      evt_04: { 地标: '银霜省-霜港镇', 类: '治安', 态: '潜伏', 脉络: '夜巡加严', 现状: '港内盘问陌生客', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+      evt_05: { 地标: '银霜省-雪松驿', 类: '民生', 态: '潜伏', 脉络: '驿道积雪', 现状: '往来车马放缓', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+      evt_06: { 地标: '青风省-南桥镇', 类: '势力', 态: '潜伏', 脉络: '税吏换任', 现状: '桥头重新核牌', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
     },
   });
   assert.equal(renderWorldbook({ statData: fullState, chat: buildChat(fullState) }).update, '');
@@ -141,14 +144,24 @@ test('活跃池满 3 槽、同地标判重、4 天冷却与离地推进单轮互
   });
   assert.equal(renderWorldbook({ statData: cdState, chat: buildChat(cdState) }).update, '');
 
-  // 3) 存在到期离地推进时，单轮只推进 1 条（久未推进优先）且与新捕获互斥，并精确标注每个子键的 replace/insert 操作
+  // 3) 跨城离开当轮存在到期离地推进时：离地标捕获优先，绝不挤丢唯一建档窗口；次轮无跨城时再推进最久未推进的 1 条
   const mutexState = curBase({
     活跃: {
       evt_01: { 地标: '红丘省-黑松谷', 态: '潜伏', 脉络: '矿脉异动', 现状: '谷口有异常足迹', 上次推进日: '复兴纪元488年-1月-1日' },
       evt_02: { 地标: '青风省-渡口镇', 态: '显化', 脉络: '盐船延迟', 现状: '码头盐价大涨', 上次推进日: '复兴纪元488年-1月-2日', 已显现: true },
     },
   });
-  const mutexRes = renderWorldbook({ statData: mutexState, chat: buildChat(mutexState) });
+  const captureFirstRes = renderWorldbook({ statData: mutexState, chat: buildChat(mutexState) });
+  assert.match(captureFirstRes.update, /离地标线索检视/);
+  assert.match(captureFirstRes.update, /"类":"<治安\|商贸\|民生\|势力\|异象>"/);
+  assert.match(captureFirstRes.update, /"节拍":"<急\|常\|缓>"/);
+  assert.doesNotMatch(captureFirstRes.update, /本轮离地静默演化/);
+
+  const nonLeaveChat = [
+    makeFloorMsg({ isUser: false, mes: '已在红叶镇落脚。', statData: mutexState }),
+    makeFloorMsg({ isUser: true, mes: '在旅店里歇着。' }),
+  ];
+  const mutexRes = renderWorldbook({ statData: mutexState, chat: nonLeaveChat });
   assert.match(mutexRes.update, /本轮离地静默演化/);
   assert.match(mutexRes.update, /`evt_01`.*`潜伏` → `显化`/);
   assert.match(mutexRes.update, /`replace` `态`.*`insert` `已显现`/);
@@ -202,7 +215,7 @@ test('重返同地标以果代因显现且不泄露状态词；同地标冻结�
   assert.match(rMissing.update, /"op":"insert","path":"\/事件\/事件助手\/活跃\/evt~0a~11\/已显现","value":true/);
   assert.match(rMissing.update, /路径前缀：`\/事件\/事件助手\/活跃\/evt~0a~11\/`/);
 
-  // 已显现且玩家未提及事态：+0 Token
+  // 已显现且未满当地解冻期（3天 < 6天）、玩家未提及事态：+0 Token
   const quietLocal = makeBaseState('复兴纪元488年-1月-16日', '红丘省-赤叶林带东段-北岔口', {
     活跃: {
       evt_01: {
@@ -210,7 +223,7 @@ test('重返同地标以果代因显现且不泄露状态词；同地标冻结�
         态: '显化',
         脉络: '商街失窃',
         现状: '铺面加锁',
-        上次推进日: '复兴纪元488年-1月-5日',
+        上次推进日: '复兴纪元488年-1月-13日',
         已显现: true,
       },
     },
@@ -403,12 +416,25 @@ test('同地标驻留期每 5 轮轻扫（免疫滚动隐藏楼层、swipe 幂�
   chatFromTownToRegion[chatFromTownToRegion.length - 4] = makeFloorMsg({ isUser: false, mes: '离开红叶镇。', statData: townState });
   assert.match(renderWorldbook({ statData: regionOnlyState, chat: chatFromTownToRegion }).update, /离地标线索检视/);
 
-  const hasLocalActive = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场', {
+  const hasOneLocalActive = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场', {
     活跃: {
-      evt_01: { 地标: '红丘省-红叶镇', 态: '潜伏', 脉络: '失窃', 现状: '未察觉', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+      evt_01: { 地标: '红丘省-红叶镇', 类: '治安', 节拍: '缓', 态: '潜伏', 脉络: '失窃', 现状: '未察觉', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
     },
   });
-  assert.deepEqual(renderWorldbook({ statData: hasLocalActive, chat: chat10 }), { plot: '', update: '' });
+  const secondScanRes = renderWorldbook({ statData: hasOneLocalActive, chat: chat10 });
+  assert.match(secondScanRes.update, /驻留地标伏笔轻扫/);
+  assert.match(secondScanRes.update, /该地标已有活跃事件：「治安」失窃/);
+  assert.match(secondScanRes.update, /不可选用「治安」/);
+  assert.match(secondScanRes.update, /"类":"<商贸\|民生\|势力\|异象>"/);
+  assert.doesNotMatch(secondScanRes.update, /保持冻结/);
+
+  const hasTwoLocalActive = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场', {
+    活跃: {
+      evt_01: { 地标: '红丘省-红叶镇', 类: '治安', 态: '潜伏', 脉络: '失窃', 现状: '未察觉', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+      evt_02: { 地标: '红丘省-红叶镇', 类: '商贸', 态: '潜伏', 脉络: '涨价', 现状: '货少', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+    },
+  });
+  assert.deepEqual(renderWorldbook({ statData: hasTwoLocalActive, chat: chat10 }), { plot: '', update: '' });
 
   const inCooldown = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场', {
     活跃: {},
@@ -418,9 +444,12 @@ test('同地标驻留期每 5 轮轻扫（免疫滚动隐藏楼层、swipe 幂�
 
   const fullPool = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场', {
     活跃: {
-      evt_01: { 地标: '红丘省-黑松谷', 态: '潜伏', 脉络: 'a', 现状: 'a', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
-      evt_02: { 地标: '红丘省-白石村', 态: '潜伏', 脉络: 'b', 现状: 'b', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
-      evt_03: { 地标: '红丘省-风车镇', 态: '潜伏', 脉络: 'c', 现状: 'c', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+      evt_01: { 地标: '红丘省-黑松谷', 类: '异象', 态: '潜伏', 脉络: 'a', 现状: 'a', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+      evt_02: { 地标: '红丘省-白石村', 类: '商贸', 态: '潜伏', 脉络: 'b', 现状: 'b', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+      evt_03: { 地标: '红丘省-风车镇', 类: '民生', 态: '潜伏', 脉络: 'c', 现状: 'c', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+      evt_04: { 地标: '银霜省-霜港镇', 类: '治安', 态: '潜伏', 脉络: 'd', 现状: 'd', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+      evt_05: { 地标: '银霜省-雪松驿', 类: '势力', 态: '潜伏', 脉络: 'e', 现状: 'e', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+      evt_06: { 地标: '青风省-渡口镇', 类: '商贸', 态: '潜伏', 脉络: 'f', 现状: 'f', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
     },
   });
   assert.deepEqual(renderWorldbook({ statData: fullPool, chat: chat10 }), { plot: '', update: '' });
@@ -453,4 +482,428 @@ test('同地标驻留期每 5 轮轻扫（免疫滚动隐藏楼层、swipe 幂�
   const dueOffstageRes = renderWorldbook({ statData: dueOffstageState, chat: buildHiddenChat(10, dueOffstageState) });
   assert.match(dueOffstageRes.update, /本轮离地静默演化/);
   assert.doesNotMatch(dueOffstageRes.update, /驻留地标伏笔轻扫/);
+});
+
+test('三档节拍（急/常/缓）：离地推进、住家户当地解冻（限已显现）、余波提前归档与分档超期全覆盖', () => {
+  const stayChat = (sd, mes = '去街上转转。') => [
+    makeFloorMsg({ isUser: false, mes: '城里日常。', statData: sd }),
+    makeFloorMsg({ isUser: true, mes }),
+  ];
+
+  // 1) 离地推进周期：急=1d 推进 / 缓=7d 不动、8d 推进
+  const fastOff1d = makeBaseState('复兴纪元488年-1月-2日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 节拍: '急', 态: '潜伏', 脉络: '钱袋失窃', 现状: '暂无人察觉', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+    },
+  });
+  assert.match(renderWorldbook({ statData: fastOff1d, chat: stayChat(fastOff1d) }).update, /本轮离地静默演化[\s\S]*`evt_01`/);
+
+  const slowOff7d = makeBaseState('复兴纪元488年-1月-8日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '异象', 节拍: '缓', 态: '潜伏', 脉络: '地脉微动', 现状: '林间静默', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+    },
+  });
+  assert.deepEqual(renderWorldbook({ statData: slowOff7d, chat: stayChat(slowOff7d) }), { plot: '', update: '' });
+
+  const slowOff8d = makeBaseState('复兴纪元488年-1月-9日', '红丘省-红叶镇', slowOff7d.事件.事件助手);
+  assert.match(renderWorldbook({ statData: slowOff8d, chat: stayChat(slowOff8d) }).update, /本轮离地静默演化[\s\S]*`evt_01`/);
+
+  // 2) 住家户当地解冻：急=2d、常=6d、缓=12d；未显现（false）绝不连跳；玩家本轮主动提及同条目时走被动同步不抢跑
+  const localFast1d = makeBaseState('复兴纪元488年-1月-2日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-红叶镇', 类: '治安', 节拍: '急', 态: '潜伏', 脉络: '钱袋失窃', 现状: '暂无人察觉', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+    },
+  });
+  assert.deepEqual(renderWorldbook({ statData: localFast1d, chat: stayChat(localFast1d) }), { plot: '', update: '' });
+
+  const localFast2d = makeBaseState('复兴纪元488年-1月-3日', '红丘省-红叶镇', localFast1d.事件.事件助手);
+  const localAdvRes = renderWorldbook({ statData: localFast2d, chat: stayChat(localFast2d) });
+  assert.equal(localAdvRes.plot, '');
+  assert.match(localAdvRes.update, /本轮当地静默演化/);
+  assert.match(localAdvRes.update, /严禁将以下事态写入本轮正文，留待后续场景自然呈现/);
+  assert.match(localAdvRes.update, /`evt_01`.*`潜伏` → `显化`/);
+
+  // 玩家主动提到钱袋失窃：改走当地被动同步，不触发后台自动跳态
+  const localMentionRes = renderWorldbook({ statData: localFast2d, chat: stayChat(localFast2d, '去问问钱袋失窃的进展。') });
+  assert.match(localMentionRes.update, /当地事态被动按需同步/);
+  assert.doesNotMatch(localMentionRes.update, /本轮当地静默演化/);
+
+  // 当地未显现项（如刚从潜伏推到显化、主角睡过 10 天尚未目击）：绝不后台连跳到余波，而是留给前台显现
+  const localUnrevealed = makeBaseState('复兴纪元488年-1月-11日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-红叶镇', 类: '治安', 节拍: '急', 态: '显化', 脉络: '钱袋失窃', 现状: '商街盘查生客', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+    },
+  });
+  const unrevRes = renderWorldbook({ statData: localUnrevealed, chat: stayChat(localUnrevealed) });
+  assert.match(unrevRes.plot, /商街盘查生客/);
+  assert.match(unrevRes.update, /现场显现条件同步/);
+  assert.doesNotMatch(unrevRes.update, /本轮当地静默演化/);
+
+  // 常=5d 不动 / 6d 解冻；缓=11d 不动 / 12d 解冻
+  const localNorm5d = makeBaseState('复兴纪元488年-1月-6日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-红叶镇', 类: '商贸', 态: '潜伏', 脉络: '药价微动', 现状: '铺面存货偏紧', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+    },
+  });
+  assert.deepEqual(renderWorldbook({ statData: localNorm5d, chat: stayChat(localNorm5d) }), { plot: '', update: '' });
+  const localNorm6d = makeBaseState('复兴纪元488年-1月-7日', '红丘省-红叶镇', localNorm5d.事件.事件助手);
+  assert.match(renderWorldbook({ statData: localNorm6d, chat: stayChat(localNorm6d) }).update, /本轮当地静默演化/);
+
+  const localSlow11d = makeBaseState('复兴纪元488年-1月-12日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-红叶镇', 类: '异象', 节拍: '缓', 态: '潜伏', 脉络: '遗迹渗光', 现状: '残碑偶有微鸣', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+    },
+  });
+  assert.deepEqual(renderWorldbook({ statData: localSlow11d, chat: stayChat(localSlow11d) }), { plot: '', update: '' });
+  const localSlow12d = makeBaseState('复兴纪元488年-1月-13日', '红丘省-红叶镇', localSlow11d.事件.事件助手);
+  assert.match(renderWorldbook({ statData: localSlow12d, chat: stayChat(localSlow12d) }).update, /本轮当地静默演化/);
+
+  // 3) 离地余波提前无损归档（急=7d、常=15d、缓=30d），无冷却；当地余波未显现不提前归档
+  const earlyArchSd = makeBaseState('复兴纪元488年-1月-8日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 节拍: '急', 态: '余波', 脉络: '钱袋案', 现状: '盘查已撤归于平静', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+      evt_02: { 地标: '青风省-渡口镇', 类: '商贸', 节拍: '常', 态: '余波', 脉络: '盐价波动', 现状: '恢复平价', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+      evt_03: { 地标: '银霜省-霜港镇', 类: '异象', 节拍: '缓', 态: '余波', 脉络: '雾潮退去', 现状: '港外雾散', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+    },
+  });
+  const earlyArchRes = renderWorldbook({ statData: earlyArchSd, chat: stayChat(earlyArchSd) });
+  assert.match(earlyArchRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+  assert.doesNotMatch(earlyArchRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_02"/);
+  assert.doesNotMatch(earlyArchRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_03"/);
+  assert.match(earlyArchRes.update, /盘查已撤归于平静/);
+  assert.doesNotMatch(earlyArchRes.update, /写入地标冷却/);
+
+  const localAftermath7d = makeBaseState('复兴纪元488年-1月-8日', '红丘省-白石村', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 节拍: '急', 态: '余波', 脉络: '钱袋案', 现状: '盘查已撤归于平静', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+    },
+  });
+  const localAfterRes = renderWorldbook({ statData: localAftermath7d, chat: stayChat(localAftermath7d) });
+  assert.match(localAfterRes.plot, /盘查已撤归于平静/);
+  assert.doesNotMatch(localAfterRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+
+  // 4) 分档总超期：急=15d 超期翻篇，缓=70d 仍留存、90d 超期翻篇
+  const staleSplitSd = makeBaseState('复兴纪元488年-1月-16日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 节拍: '急', 态: '显化', 脉络: '钱袋失窃', 现状: '街头查问', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+      evt_02: { 地标: '青风省-渡口镇', 类: '商贸', 节拍: '常', 态: '显化', 脉络: '盐价上涨', 现状: '摊位限购', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+    },
+  });
+  const staleSplitRes = renderWorldbook({ statData: staleSplitSd, chat: stayChat(staleSplitSd) });
+  assert.match(staleSplitRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+  assert.doesNotMatch(staleSplitRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_02"/);
+  assert.match(staleSplitRes.update, /钱袋失窃/);
+
+  const slow70d = makeBaseState('复兴纪元488年-3月-11日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '银霜省-霜港镇', 类: '异象', 节拍: '缓', 态: '显化', 脉络: '雾潮再起', 现状: '港口夜雾偏重', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+    },
+  });
+  assert.match(renderWorldbook({ statData: slow70d, chat: stayChat(slow70d) }).update, /本轮离地静默演化/);
+
+  const slow90d = makeBaseState('复兴纪元488年-4月-1日', '红丘省-红叶镇', slow70d.事件.事件助手);
+  assert.match(renderWorldbook({ statData: slow90d, chat: stayChat(slow90d) }).update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+
+  // 5) 非强推按超期倍率排序（常 6d=1.5 > 缓 9d=1.125）；同为强推时按真实等待天数优先（缓 20d > 急 10d）；旧版缺 节拍/类 默认 常
+  const ratioNonForceSd = makeBaseState('复兴纪元488年-1月-10日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '银霜省-霜港镇', 类: '异象', 节拍: '缓', 态: '潜伏', 脉络: '雾潮暗涌', 现状: '海面平静', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+      evt_02: { 地标: '红丘省-白石村', 态: '潜伏', 脉络: '旧版缺省', 现状: '尚未变化', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+    },
+  });
+  const ratioNonForceRes = renderWorldbook({ statData: ratioNonForceSd, chat: stayChat(ratioNonForceSd) });
+  assert.match(ratioNonForceRes.update, /`evt_02`.*`潜伏` → `显化`/);
+  assert.doesNotMatch(ratioNonForceRes.update, /`evt_01`.*→/);
+
+  const bothForceSd = makeBaseState('复兴纪元488年-1月-21日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '银霜省-霜港镇', 类: '异象', 节拍: '缓', 态: '潜伏', 脉络: '久等慢变', 现状: '海面异常', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+      evt_02: { 地标: '红丘省-白石村', 类: '治安', 节拍: '急', 态: '潜伏', 脉络: '短周期案', 现状: '仍在查问', 上次推进日: '复兴纪元488年-1月-11日', 已显现: true },
+    },
+  });
+  const bothForceRes = renderWorldbook({ statData: bothForceSd, chat: stayChat(bothForceSd) });
+  assert.match(bothForceRes.update, /`evt_01`.*`潜伏` → `显化`/);
+  assert.doesNotMatch(bothForceRes.update, /`evt_02`.*→/);
+
+  // 6) 纯提地标名（未提事态词根）不阻断 localUnfreeze；余波提前归档与分档总超期精确边界（6/7、14/15、29/30、59/60、89/90）
+  const landmarkOnlyLocal = makeBaseState('复兴纪元488年-1月-3日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-红叶镇', 类: '治安', 节拍: '急', 态: '潜伏', 脉络: '钱袋失窃', 现状: '暂无人察觉', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+    },
+  });
+  assert.match(renderWorldbook({ statData: landmarkOnlyLocal, chat: stayChat(landmarkOnlyLocal, '在红叶镇旅店睡十天。') }).update, /本轮当地静默演化/);
+
+  const boundaryArch = (day, tempo, state = '余波') => makeBaseState(day, '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 节拍: tempo, 态: state, 脉络: '边界案', 现状: '边界现状', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+    },
+  });
+  assert.equal(renderWorldbook({ statData: boundaryArch('复兴纪元488年-1月-7日', '急'), chat: stayChat(boundaryArch('复兴纪元488年-1月-7日', '急')) }).update, '');
+  assert.match(renderWorldbook({ statData: boundaryArch('复兴纪元488年-1月-8日', '急'), chat: stayChat(boundaryArch('复兴纪元488年-1月-8日', '急')) }).update, /"op":"remove"/);
+  assert.equal(renderWorldbook({ statData: boundaryArch('复兴纪元488年-1月-15日', '常'), chat: stayChat(boundaryArch('复兴纪元488年-1月-15日', '常')) }).update, '');
+  assert.match(renderWorldbook({ statData: boundaryArch('复兴纪元488年-1月-16日', '常'), chat: stayChat(boundaryArch('复兴纪元488年-1月-16日', '常')) }).update, /"op":"remove"/);
+  assert.equal(renderWorldbook({ statData: boundaryArch('复兴纪元488年-1月-30日', '缓'), chat: stayChat(boundaryArch('复兴纪元488年-1月-30日', '缓')) }).update, '');
+  assert.match(renderWorldbook({ statData: boundaryArch('复兴纪元488年-2月-1日', '缓'), chat: stayChat(boundaryArch('复兴纪元488年-2月-1日', '缓')) }).update, /"op":"remove"/);
+  // 总超期 14/15、59/60、89/90（潜伏态只看总超期，不触发余波提前归档）
+  assert.doesNotMatch(renderWorldbook({ statData: boundaryArch('复兴纪元488年-1月-15日', '急', '潜伏'), chat: stayChat(boundaryArch('复兴纪元488年-1月-15日', '急', '潜伏')) }).update, /"op":"remove"/);
+  assert.match(renderWorldbook({ statData: boundaryArch('复兴纪元488年-1月-16日', '急', '潜伏'), chat: stayChat(boundaryArch('复兴纪元488年-1月-16日', '急', '潜伏')) }).update, /"op":"remove"/);
+  assert.doesNotMatch(renderWorldbook({ statData: boundaryArch('复兴纪元488年-2月-30日', '常', '潜伏'), chat: stayChat(boundaryArch('复兴纪元488年-2月-30日', '常', '潜伏')) }).update, /"op":"remove"/);
+  assert.match(renderWorldbook({ statData: boundaryArch('复兴纪元488年-3月-1日', '常', '潜伏'), chat: stayChat(boundaryArch('复兴纪元488年-3月-1日', '常', '潜伏')) }).update, /"op":"remove"/);
+  assert.doesNotMatch(renderWorldbook({ statData: boundaryArch('复兴纪元488年-3月-30日', '缓', '潜伏'), chat: stayChat(boundaryArch('复兴纪元488年-3月-30日', '缓', '潜伏')) }).update, /"op":"remove"/);
+  assert.match(renderWorldbook({ statData: boundaryArch('复兴纪元488年-4月-1日', '缓', '潜伏'), chat: stayChat(boundaryArch('复兴纪元488年-4月-1日', '缓', '潜伏')) }).update, /"op":"remove"/);
+});
+
+test('单城双槽与同城分类互斥：离地补槽排除已用类、重复类自动清理、退池防误删存活项与前台单城限显 1 条', () => {
+  // 1) 离开已有 1 条「治安」事件的白石村：允许补建第 2 槽且模板剔除「治安」
+  const prevOne = makeBaseState('复兴纪元488年-1月-3日', '红丘省-白石村', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 节拍: '急', 态: '潜伏', 脉络: '钱袋失窃', 现状: '尚未察觉', 上次推进日: '复兴纪元488年-1月-2日', 已显现: true },
+    },
+  });
+  const curTown = makeBaseState('复兴纪元488年-1月-3日', '红丘省-红叶镇', prevOne.事件.事件助手);
+  const leaveOneRes = renderWorldbook({
+    statData: curTown,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离开白石村。', statData: prevOne }),
+      makeFloorMsg({ isUser: true, mes: '去红叶镇。' }),
+      makeFloorMsg({ isUser: false, mes: '抵达红叶镇。', statData: curTown }),
+      makeFloorMsg({ isUser: true, mes: '逛逛。' }),
+    ],
+  });
+  assert.match(leaveOneRes.update, /离地标线索检视/);
+  assert.match(leaveOneRes.update, /不可选用「治安」/);
+  assert.match(leaveOneRes.update, /"类":"<商贸\|民生\|势力\|异象>"/);
+
+  // 1b) 旧版无「类」存量条目：允许补建第 2 槽并保留脉络提示防重，不输出空「」
+  const prevLegacy = makeBaseState('复兴纪元488年-1月-3日', '红丘省-白石村', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 态: '潜伏', 脉络: '老旧线头', 现状: '旧现状', 上次推进日: '复兴纪元488年-1月-2日', 已显现: true },
+    },
+  });
+  const curLegacy = makeBaseState('复兴纪元488年-1月-3日', '红丘省-红叶镇', prevLegacy.事件.事件助手);
+  const legacyRes = renderWorldbook({
+    statData: curLegacy,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离开白石村。', statData: prevLegacy }),
+      makeFloorMsg({ isUser: true, mes: '去红叶镇。' }),
+      makeFloorMsg({ isUser: false, mes: '抵达红叶镇。', statData: curLegacy }),
+      makeFloorMsg({ isUser: true, mes: '逛逛。' }),
+    ],
+  });
+  assert.match(legacyRes.update, /该地标已有活跃事件：老旧线头/);
+  assert.match(legacyRes.update, /属于与已有事件不同的类别/);
+  assert.doesNotMatch(legacyRes.update, /「」/);
+
+  // 1c) 上一地标正值本轮余波结案写冷却：绝不立刻在同一轮再补建新槽
+  const prevClosing = makeBaseState('复兴纪元488年-1月-3日', '红丘省-白石村', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 节拍: '急', 态: '余波', 脉络: '旧案', 现状: '已平息', 上次推进日: '复兴纪元488年-1月-2日', 已显现: true },
+    },
+  });
+  const curClosing = makeBaseState('复兴纪元488年-1月-3日', '红丘省-红叶镇', prevClosing.事件.事件助手);
+  const closingRes = renderWorldbook({
+    statData: curClosing,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离开白石村。', statData: prevClosing }),
+      makeFloorMsg({ isUser: true, mes: '去红叶镇。' }),
+      makeFloorMsg({ isUser: false, mes: '抵达红叶镇。', statData: curClosing }),
+      makeFloorMsg({ isUser: true, mes: '逛逛。' }),
+    ],
+  });
+  assert.match(closingRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+  assert.doesNotMatch(closingRes.update, /离地标线索检视/);
+
+  // 1d) 刚离开地标当轮触发 earlyArchive（余波未显现满 7 天）：同轮拦截复抓，避免一边归档一边再建同类新案
+  const prevEarlyArch = makeBaseState('复兴纪元488年-1月-8日', '红丘省-白石村', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 节拍: '急', 态: '余波', 脉络: '旧案', 现状: '已平息', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+    },
+  });
+  const curEarlyArch = makeBaseState('复兴纪元488年-1月-8日', '红丘省-红叶镇', prevEarlyArch.事件.事件助手);
+  const earlyLeaveRes = renderWorldbook({
+    statData: curEarlyArch,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离开白石村。', statData: prevEarlyArch }),
+      makeFloorMsg({ isUser: true, mes: '去红叶镇。' }),
+      makeFloorMsg({ isUser: false, mes: '抵达红叶镇。', statData: curEarlyArch }),
+      makeFloorMsg({ isUser: true, mes: '逛逛。' }),
+    ],
+  });
+  assert.match(earlyLeaveRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+  assert.doesNotMatch(earlyLeaveRes.update, /离地标线索检视/);
+
+  // 2) 同城重复类自动清理（含跨省同名地标 normalClose 双写冷却、elapsedDays===null 稳定排序、退池防误删存活新项）
+  const crossProvCloseSd = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-黑石村', 类: '治安', 态: '余波', 脉络: '红丘案', 现状: '红丘平息', 上次推进日: '复兴纪元488年-1月-2日', 已显现: true },
+      evt_02: { 地标: '银霜省-黑石村', 类: '治安', 态: '余波', 脉络: '银霜案', 现状: '银霜平息', 上次推进日: '复兴纪元488年-1月-2日', 已显现: true },
+    },
+  });
+  const crossProvCloseRes = renderWorldbook({
+    statData: crossProvCloseSd,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '在红叶镇。', statData: crossProvCloseSd }),
+      makeFloorMsg({ isUser: true, mes: '休息。' }),
+    ],
+  });
+  assert.match(crossProvCloseRes.update, /"红丘省-黑石村":"复兴纪元488年-1月-5日"/);
+  assert.match(crossProvCloseRes.update, /"银霜省-黑石村":"复兴纪元488年-1月-5日"/);
+
+  const dupSd = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 态: '显化', 脉络: '早先治安案', 现状: '查问中', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+      evt_02: { 地标: '红丘省-白石村', 类: '治安', 态: '潜伏', 脉络: '重复治安案', 现状: '误建重复', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+    },
+  });
+  const dupRes = renderWorldbook({
+    statData: dupSd,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '在红叶镇。', statData: dupSd }),
+      makeFloorMsg({ isUser: true, mes: '散步。' }),
+    ],
+  });
+  assert.match(dupRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_02"/);
+  assert.doesNotMatch(dupRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+  assert.doesNotMatch(dupRes.update, /重复治安案/);
+  assert.doesNotMatch(dupRes.update, /写入地标冷却/);
+
+  // 双方 elapsedDays 均无效时按 rawKey 稳定保留 evt_01
+  const dupNullDaySd = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇', {
+    活跃: {
+      evt_02: { 地标: '红丘省-白石村', 类: '治安', 态: '潜伏', 脉络: '后建', 现状: 'b', 已显现: true },
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 态: '潜伏', 脉络: '先建', 现状: 'a', 已显现: true },
+    },
+  });
+  const dupNullRes = renderWorldbook({
+    statData: dupNullDaySd,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '在红叶镇。', statData: dupNullDaySd }),
+      makeFloorMsg({ isUser: true, mes: '散步。' }),
+    ],
+  });
+  assert.match(dupNullRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_02"/);
+  assert.doesNotMatch(dupNullRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+
+  const retiringPlusNewSameTag = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 态: '余波', 脉络: '将退池旧案', 现状: '早已平息', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+      evt_02: { 地标: '红丘省-白石村', 类: '治安', 态: '潜伏', 脉络: '新治安线索', 现状: '刚发生', 上次推进日: '复兴纪元488年-1月-5日', 已显现: true },
+    },
+  });
+  const survRes = renderWorldbook({
+    statData: retiringPlusNewSameTag,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '在红叶镇。', statData: retiringPlusNewSameTag }),
+      makeFloorMsg({ isUser: true, mes: '散步。' }),
+    ],
+  });
+  assert.match(survRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+  assert.doesNotMatch(survRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_02"/);
+  assert.match(survRes.update, /早已平息/);
+  assert.match(survRes.update, /写入地标冷却/);
+
+  // 3) 前台同城 2 条未显现时单轮至多显现 1 条（余波优先于显化）；纯提地标名绝不把被限显的另一条目泄入被动同步
+  const twoUnrevealed = makeBaseState('复兴纪元488年-1月-6日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-红叶镇', 类: '商贸', 态: '显化', 脉络: '货价上涨', 现状: '商街货少价高', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+      evt_02: { 地标: '红丘省-红叶镇', 类: '治安', 态: '余波', 脉络: '旧案收束', 现状: '城门盘查已撤销', 上次推进日: '复兴纪元488年-1月-4日', 已显现: false },
+    },
+  });
+  const revealCapRes = renderWorldbook({
+    statData: twoUnrevealed,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '回到红叶镇。', statData: twoUnrevealed }),
+      makeFloorMsg({ isUser: true, mes: '我回到红叶镇看看。' }),
+    ],
+  });
+  assert.match(revealCapRes.plot, /城门盘查已撤销/);
+  assert.doesNotMatch(revealCapRes.plot, /商街货少价高/);
+  assert.match(revealCapRes.update, /"op":"replace","path":"\/事件\/事件助手\/活跃\/evt_02\/已显现","value":true/);
+  assert.doesNotMatch(revealCapRes.update, /evt_01\/|货价上涨|商街货少价高/);
+  assert.doesNotMatch(revealCapRes.update, /当地事态被动按需同步/);
+
+  // 3b) 当地解冻受兄弟错峰顺延，且满 2 倍当地周期（急=4d）防饿死强推
+  const localDeferSd = makeBaseState('复兴纪元488年-1月-3日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-红叶镇', 类: '治安', 节拍: '急', 态: '潜伏', 脉络: '钱袋失窃', 现状: '暂无人察觉', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+    },
+  });
+  localDeferSd.事件.任务情报板 = { 版本: 1, 区域: '白石村' };
+  assert.deepEqual(
+    renderWorldbook({
+      statData: localDeferSd,
+      chat: [makeFloorMsg({ isUser: false, mes: '城内日常。', statData: localDeferSd }), makeFloorMsg({ isUser: true, mes: '喝茶休息。' })],
+    }),
+    { plot: '', update: '' },
+  );
+  const localDeferForceSd = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇', localDeferSd.事件.事件助手);
+  localDeferForceSd.事件.任务情报板 = { 版本: 1, 区域: '白石村' };
+  assert.match(
+    renderWorldbook({
+      statData: localDeferForceSd,
+      chat: [makeFloorMsg({ isUser: false, mes: '城内日常。', statData: localDeferForceSd }), makeFloorMsg({ isUser: true, mes: '喝茶休息。' })],
+    }).update,
+    /本轮当地静默演化/,
+  );
+
+  // 4) 当地显现抑制非强制 localUnfreeze，但强推 localUnfreeze（>= 2*周期）正常放行，且所有模板内联 JSON Patch 片段合法可 JSON.parse
+  const localRevealVsUnfreeze = makeBaseState('复兴纪元488年-1月-6日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-红叶镇', 类: '商贸', 态: '显化', 脉络: '货价上涨', 现状: '商街货少价高', 上次推进日: '复兴纪元488年-1月-5日', 已显现: false },
+      evt_02: { 地标: '红丘省-红叶镇', 类: '治安', 节拍: '急', 态: '潜伏', 脉络: '钱袋失窃', 现状: '暂无人察觉', 上次推进日: '复兴纪元488年-1月-3日', 已显现: true },
+    },
+  });
+  const suppressRes = renderWorldbook({
+    statData: localRevealVsUnfreeze,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '回镇上。', statData: localRevealVsUnfreeze }),
+      makeFloorMsg({ isUser: true, mes: '逛街。' }),
+    ],
+  });
+  assert.match(suppressRes.update, /现场显现条件同步/);
+  assert.doesNotMatch(suppressRes.update, /本轮当地静默演化/);
+
+  const forceLocalSd = makeBaseState('复兴纪元488年-1月-7日', '红丘省-红叶镇', localRevealVsUnfreeze.事件.事件助手);
+  const forceLocalRes = renderWorldbook({
+    statData: forceLocalSd,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '回镇上。', statData: forceLocalSd }),
+      makeFloorMsg({ isUser: true, mes: '逛街。' }),
+    ],
+  });
+  assert.match(forceLocalRes.update, /本轮当地静默演化[\s\S]*`evt_02`/);
+
+  // 含引号/反斜杠/波浪号/斜杠的模板 JSON Patch 片段可严格 JSON.parse
+  const trickyPrev = makeBaseState('复兴纪元488年-1月-2日', '红丘省-A"B\\C~D/E');
+  const trickyCur = makeBaseState('复兴纪元488年-1月-2日', '红丘省-红叶镇');
+  const trickyOut = renderWorldbook({
+    statData: trickyCur,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离开奇怪地标。', statData: trickyPrev }),
+      makeFloorMsg({ isUser: true, mes: '去红叶镇。' }),
+      makeFloorMsg({ isUser: false, mes: '到达红叶镇。', statData: trickyCur }),
+      makeFloorMsg({ isUser: true, mes: '歇脚。' }),
+    ],
+  });
+  const jsonBlocks = trickyOut.update.match(/`(\{"op":[^`]+\})`/g) || [];
+  assert.ok(jsonBlocks.length >= 1);
+  for (const blk of jsonBlocks) {
+    assert.doesNotThrow(() => JSON.parse(blk.slice(1, -1)));
+  }
+
+  // 5) 驻留轻扫与 dup 清理同轮严格互斥
+  const stayDupSd = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇-广场', {
+    活跃: {
+      evt_01: { 地标: '红丘省-白石村', 类: '治安', 态: '潜伏', 脉络: '旧', 现状: 'a', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true },
+      evt_02: { 地标: '红丘省-白石村', 类: '治安', 态: '潜伏', 脉络: '重', 现状: 'b', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+    },
+  });
+  const stayChat10 = [];
+  for (let t = 1; t <= 10; t += 1) {
+    stayChat10.push(makeFloorMsg({ isUser: false, isSystem: t <= 7, mes: `第${t}轮`, statData: stayDupSd }));
+    stayChat10.push(makeFloorMsg({ isUser: true, isSystem: t <= 7, mes: `行动${t}` }));
+  }
+  const stayDupRes = renderWorldbook({ statData: stayDupSd, chat: stayChat10 });
+  assert.match(stayDupRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_02"/);
+  assert.doesNotMatch(stayDupRes.update, /驻留地标伏笔轻扫/);
 });
