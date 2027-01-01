@@ -106,20 +106,25 @@
   * `<%- e.rawKey %>`：`<%- _fmtPatch({ op: e.hasRevealedKey ? 'replace' : 'insert', path: `/事件/事件助手/活跃/${_escPtr(e.rawKey)}/已显现`, value: true }) %>`
 <%_ }); _%>
 <%_ } _%>
+<%_ if (_unfreezeArchiveItem) { _%>
+- 当地过往痕迹呈现条件同步（仅当本轮正文实际呈现该地标的过往痕迹时输出下方 Patch 清除标记，该记录继续保留在 `/事件/事件助手/历史` 中；正文跳过未写时严禁输出）：
+  * `[<%- _unfreezeArchiveItem.landmark %>]`：`<%- _fmtPatch({ op: 'remove', path: `/事件/事件助手/历史/${_unfreezeArchiveItem.idx}/未目击` }) %>`
+<%_ } _%>
 <%_ if (_retireList.length) { _%>
 - 结案退池、历史沉淀与地标冷却（属于后台维护指令，不受“仅按最新正文更新”限制，仅静默归档，严禁在正文重提、播报或通过旁人复述以下已结案事件；即使本轮正文未提及，也必须纳入本轮变量分析并在 `<JSONPatch>` 中完整输出下方 Patch 释放名额）：
 <%_ _retireList.forEach((e) => { _%>
   * `<%- e.rawKey %>`：`<%- _fmtPatch({ op: 'remove', path: `/事件/事件助手/活跃/${_escPtr(e.rawKey)}` }) %>`
 <%_ }); _%>
 <%_ if (_archiveAddList.length) { _%>
+<%_ const _mkArchiveRec = (a) => (a.unseen ? { '地标': a.landmark, '摘要': a.summary, '日期': _currentDay || '<当前世界日期>', '未目击': true } : { '地标': a.landmark, '摘要': a.summary, '日期': _currentDay || '<当前世界日期>' }); _%>
 <%_ if (!_hasArchiveArr) { _%>
-  * 初始化 `历史` 数组：`<%- _fmtPatch({ op: _archiveInitOp, path: '/事件/事件助手/历史', value: _archiveAddList.map((a) => ({ '地标': a.landmark, '摘要': a.summary, '日期': _currentDay || '<当前世界日期>' })) }) %>`
+  * 初始化 `历史` 数组：`<%- _fmtPatch({ op: _archiveInitOp, path: '/事件/事件助手/历史', value: _archiveAddList.map(_mkArchiveRec) }) %>`
 <%_ } else { _%>
 <%_ _archiveRemoveIndices.forEach((rmIdx) => { _%>
   * `历史` 满额清理条目：`<%- _fmtPatch({ op: 'remove', path: `/事件/事件助手/历史/${rmIdx}` }) %>`
 <%_ }); _%>
 <%_ _archiveAddList.forEach((a) => { _%>
-  * 沉淀 `历史`：`<%- _fmtPatch({ op: 'insert', path: '/事件/事件助手/历史/-', value: { '地标': a.landmark, '摘要': a.summary, '日期': _currentDay || '<当前世界日期>' } }) %>`
+  * 沉淀 `历史`：`<%- _fmtPatch({ op: 'insert', path: '/事件/事件助手/历史/-', value: _mkArchiveRec(a) }) %>`
 <%_ }); _%>
 <%_ } _%>
 <%_ } _%>

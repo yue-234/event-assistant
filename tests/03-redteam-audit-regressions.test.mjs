@@ -1048,3 +1048,174 @@ test('实机收口回归：聚落边缘源头归一、分段 isLocal 兜底、�
     assert.doesNotMatch(edgeSnipRes.update, /选项五杂讯/);
   }
 });
+
+test('地标冷冻室（历史 + 未目击）：无条件腾槽、三档时距解冻、互斥防下标错位与历史常驻追问', () => {
+  const geoTree = {
+    places: [
+      { id: 'continent', name: '阿斯塔利亚大陆', labels: ['大陆'] },
+      { id: 'empire', name: '奥古斯提姆帝国', parent: 'continent', labels: ['帝国'] },
+      { id: 'bsh', name: '碧霜省', parent: 'empire', labels: ['行省'] },
+      { id: 'silverbrook', name: '银溪镇', parent: 'bsh', labels: ['城镇'] },
+      { id: 'frostport', name: '霜港镇', parent: 'bsh', labels: ['城镇'] },
+    ],
+  };
+  const geoVars = { runtime_geo_compact_data: geoTree };
+
+  // 1) 离地余波满 7/15/30 天 & 离地发展态超期自然平息均无条件入历史带 未目击:true（不写冷却）；亲眼看过 normalClose 进历史不带 未目击 且精准只写霜港镇冷却
+  const offstageAftermathSd = makeSd('复兴纪元488年-1月-22日', '奥古斯提姆帝国-碧霜省-霜港镇-酒馆', {
+    活跃: {
+      evt_01: { 地标: '碧霜省-银溪镇', 类别: '异象', 节奏: '中', 状态: '余波', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false, 主题: '旧坑道异变', 现状: '锻造行会已彻底钉死西郊坑道木栅。' },
+      evt_02: { 地标: '碧霜省-霜港镇', 类别: '商贸', 节奏: '中', 状态: '余波', 上次推进日: '复兴纪元488年-1月-20日', 已显现: true, 主题: '盐船晚点', 现状: '码头货流已恢复顺畅。' },
+      evt_03: { 地标: '碧霜省-银溪镇', 类别: '日常', 节奏: '快', 状态: '发展', 上次推进日: '复兴纪元488年-1月-1日', 已显现: true, 主题: '北桥抢修', 现状: '北河木桥仍在搭脚手架。' },
+    },
+  });
+  const retireBothRes = renderWorldbook({
+    statData: offstageAftermathSd,
+    localVars: geoVars,
+    chat: [makeFloorMsg({ isUser: false, mes: '酒馆清晨。', statData: offstageAftermathSd }), makeFloorMsg({ isUser: true, mes: '喝碗热汤。' })],
+  });
+  assert.equal(retireBothRes.plot, '');
+  assert.match(retireBothRes.update, /"地标":"碧霜省-银溪镇"[^}]*"摘要":"旧坑道异变[^"]*"[^}]*"未目击":true/);
+  assert.match(retireBothRes.update, /"地标":"碧霜省-银溪镇"[^}]*时间推移后已自然平息[^}]*"未目击":true/);
+  assert.doesNotMatch(retireBothRes.update, /"地标":"碧霜省-霜港镇"[^}]*"未目击":true/);
+  assert.match(retireBothRes.update, /"碧霜省-霜港镇":"复兴纪元488年-1月-22日"/);
+  assert.doesNotMatch(retireBothRes.update, /"冷却"[^}]*"碧霜省-银溪镇"/);
+
+  // 2) 冷冻期间：在同省邻镇（霜港镇）绝不触发解冻，保持真 +0 Token
+  const frozenHistory = [
+    { 地标: '碧霜省-银溪镇', 摘要: '旧坑道异变：锻造行会已彻底钉死西郊坑道木栅。', 日期: '复兴纪元488年-1月-7日', 未目击: true },
+    { 地标: '碧霜省-银溪镇', 摘要: '旧桥抢修：北河木桥已加固恢复通行。', 日期: '复兴纪元488年-1月-12日', 未目击: true },
+  ];
+  const neighborStaySd = makeSd('复兴纪元488年-1月-20日', '奥古斯提姆帝国-碧霜省-霜港镇-酒馆', { 活跃: {}, 历史: frozenHistory });
+  assert.deepEqual(renderWorldbook({
+    statData: neighborStaySd,
+    localVars: geoVars,
+    chat: [makeFloorMsg({ isUser: false, mes: '霜港镇阳光很好。', statData: neighborStaySd }), makeFloorMsg({ isUser: true, mes: '出去逛逛。' })],
+  }), { plot: '', update: '' });
+
+  // 3) 真实两楼镇内走动（城门 → 主街）与跨城抵达故地第 1 轮（霜港镇 → 银溪镇）均不被建档饿死，单轮解冻最近 1 条且同条目不重复出现在地方历史参考中
+  const gatePrevSd = makeSd('复兴纪元488年-1月-20日', '奥古斯提姆帝国-碧霜省-银溪镇-西城门', { 活跃: {}, 历史: frozenHistory });
+  const returnShortSd = makeSd('复兴纪元488年-1月-20日', '奥古斯提姆帝国-碧霜省-银溪镇-商业区-主街', { 活跃: {}, 历史: frozenHistory });
+  const returnShortRes = renderWorldbook({
+    statData: returnShortSd,
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '穿过西城门。', statData: gatePrevSd }),
+      makeFloorMsg({ isUser: true, mes: '往商业区主街走。' }),
+      makeFloorMsg({ isUser: false, mes: '重返银溪镇主街。', statData: returnShortSd }),
+      makeFloorMsg({ isUser: true, mes: '以前西郊旧坑道和北河木桥后来怎么样了？' }),
+    ],
+  });
+  assert.match(returnShortRes.plot, /当地过往痕迹[\s\S]*北河木桥已加固恢复通行/);
+  assert.match(returnShortRes.plot, /已过约8天/);
+  assert.match(returnShortRes.update, /"op":"remove","path":"\/事件\/事件助手\/历史\/1\/未目击"/);
+  assert.doesNotMatch(returnShortRes.update, /\/事件\/事件助手\/历史\/0\/未目击/);
+  assert.doesNotMatch(returnShortRes.update, /离场分岔线索检视/);
+  // 同条目（idx=1）不得在 地方历史参考 中重复渲染，而 idx=0 旧坑道应正常召回
+  const shortPlotParts = returnShortRes.plot.split('地方历史参考');
+  assert.equal(shortPlotParts.length, 2);
+  assert.match(shortPlotParts[1], /旧坑道异变/);
+  assert.doesNotMatch(shortPlotParts[1], /北河木桥已加固恢复通行/);
+
+  // 3b) 跨城抵达故地第 1 轮（霜港镇 → 银溪镇）：同时允许对前城 霜港镇 做后台建档检视，且不挡住 银溪镇 当轮解冻
+  const crossArriveRes = renderWorldbook({
+    statData: returnShortSd,
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离开霜港镇码头。', statData: neighborStaySd }),
+      makeFloorMsg({ isUser: true, mes: '乘车返回银溪镇。' }),
+      makeFloorMsg({ isUser: false, mes: '抵达银溪镇主街。', statData: returnShortSd }),
+      makeFloorMsg({ isUser: true, mes: '进镇逛逛。' }),
+    ],
+  });
+  assert.match(crossArriveRes.plot, /当地过往痕迹[\s\S]*北河木桥已加固恢复通行/);
+  assert.match(crossArriveRes.update, /"op":"remove","path":"\/事件\/事件助手\/历史\/1\/未目击"/);
+  assert.match(crossArriveRes.update, /离地标线索检视[\s\S]*碧霜省-霜港镇/);
+
+  // 3c) 脏历史下标夹杂（[0]=null, [1]=缺摘要, [2]=尾段命中有效条）精准删除原数组下标 /历史/2/未目击；缺日期兜底不渲染 null天；日历倒流与 未目击:false 不误解冻
+  const dirtyIdxSd = makeSd('复兴纪元488年-2月-10日', '奥古斯提姆帝国-碧霜省-银溪镇-西郊-旧试采坑道口', {
+    活跃: {},
+    历史: [
+      null,
+      { 地标: '碧霜省-银溪镇', 日期: '复兴纪元488年-1月-5日', 未目击: true },
+      { 地标: '碧霜省-旧试采坑道口', 摘要: '坑道口已彻底封停。', 日期: '', 未目击: 'true' },
+      { 地标: '碧霜省-银溪镇', 摘要: '未来倒流项。', 日期: '复兴纪元488年-5月-1日', 未目击: true },
+      { 地标: '碧霜省-银溪镇', 摘要: '已目击假值项。', 日期: '复兴纪元488年-2月-9日', 未目击: false },
+    ],
+  });
+  const dirtyIdxRes = renderWorldbook({
+    statData: dirtyIdxSd,
+    localVars: geoVars,
+    chat: [makeFloorMsg({ isUser: false, mes: '回到旧试采坑道口。', statData: dirtyIdxSd }), makeFloorMsg({ isUser: true, mes: '四处看看。' })],
+  });
+  assert.match(dirtyIdxRes.plot, /当地过往痕迹[\s\S]*坑道口已彻底封停/);
+  assert.doesNotMatch(dirtyIdxRes.plot, /已过约null天/);
+  assert.match(dirtyIdxRes.update, /"op":"remove","path":"\/事件\/事件助手\/历史\/2\/未目击"/);
+  assert.doesNotMatch(dirtyIdxRes.update, /未来倒流项|已目击假值项/);
+
+  // 4) 三档时距提示：中别（45天）与长别（120天）；且私密居室内硬延迟 +0 Token
+  const midSd = makeSd('复兴纪元488年-2月-22日', '奥古斯提姆帝国-碧霜省-银溪镇-商业区-主街', {
+    活跃: {},
+    历史: [{ 地标: '碧霜省-银溪镇', 摘要: '旧坑道已封停。', 日期: '复兴纪元488年-1月-7日', 未目击: true }],
+  });
+  const midRes = renderWorldbook({
+    statData: midSd,
+    localVars: geoVars,
+    chat: [makeFloorMsg({ isUser: false, mes: '走在主街上。', statData: midSd }), makeFloorMsg({ isUser: true, mes: '买个面包。' })],
+  });
+  assert.match(midRes.plot, /当地过往痕迹/);
+  assert.match(midRes.plot, /已过约45天/);
+  assert.match(midRes.plot, /临时措施大多已撤除或转为常态/);
+  assert.match(midRes.update, /当地过往痕迹呈现条件同步/);
+  assert.match(midRes.update, /"op":"remove","path":"\/事件\/事件助手\/历史\/0\/未目击"/);
+
+  const longSd = makeSd('复兴纪元488年-5月-7日', '奥古斯提姆帝国-碧霜省-银溪镇-商业区-主街', midSd.事件.事件助手);
+  const longRes = renderWorldbook({
+    statData: longSd,
+    localVars: geoVars,
+    chat: [makeFloorMsg({ isUser: false, mes: '初夏的主街。', statData: longSd }), makeFloorMsg({ isUser: true, mes: '买杯冰饮。' })],
+  });
+  assert.match(longRes.plot, /已过约120天/);
+  assert.match(longRes.plot, /自然消退、被掩盖或被新事物取代/);
+
+  const privateRoomSd = makeSd('复兴纪元488年-2月-22日', '奥古斯提姆帝国-碧霜省-银溪镇-霜松旅店二楼客房', midSd.事件.事件助手);
+  assert.deepEqual(renderWorldbook({
+    statData: privateRoomSd,
+    localVars: geoVars,
+    chat: [makeFloorMsg({ isUser: false, mes: '关上客房门。', statData: privateRoomSd }), makeFloorMsg({ isUser: true, mes: '早点休息。' })],
+  }), { plot: '', update: '' });
+
+  // 5) 下标防错位：同轮有活跃条目退池写入 历史 时，严格互斥不解冻，避免数组裁剪导致 /历史/<idx>/未目击 删错条
+  const retireMutexSd = makeSd('复兴纪元488年-2月-22日', '奥古斯提姆帝国-碧霜省-银溪镇-商业区-主街', {
+    活跃: {
+      evt_01: { 地标: '碧霜省-霜港镇', 类别: '商贸', 节奏: '快', 状态: '余波', 上次推进日: '复兴纪元488年-2月-20日', 已显现: true, 主题: '盐船', 现状: '已恢复通航。' },
+    },
+    历史: [{ 地标: '碧霜省-银溪镇', 摘要: '旧坑道已封停。', 日期: '复兴纪元488年-1月-7日', 未目击: true }],
+  });
+  const retireMutexRes = renderWorldbook({
+    statData: retireMutexSd,
+    localVars: geoVars,
+    chat: [makeFloorMsg({ isUser: false, mes: '走在主街上。', statData: retireMutexSd }), makeFloorMsg({ isUser: true, mes: '逛逛。' })],
+  });
+  assert.equal(retireMutexRes.plot, '');
+  assert.match(retireMutexRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+  assert.doesNotMatch(retireMutexRes.update, /\/未目击/);
+
+  // 6) 消冻后（已移除 未目击）：平时 +0 Token，但玩家开口追问时仍可从 历史 正常召回
+  const seenArchiveSd = makeSd('复兴纪元488年-2月-22日', '奥古斯提姆帝国-碧霜省-银溪镇-商业区-主街', {
+    活跃: {},
+    历史: [{ 地标: '碧霜省-银溪镇', 摘要: '旧坑道已封停。', 日期: '复兴纪元488年-1月-7日' }],
+  });
+  assert.deepEqual(renderWorldbook({
+    statData: seenArchiveSd,
+    localVars: geoVars,
+    chat: [makeFloorMsg({ isUser: false, mes: '晴天。', statData: seenArchiveSd }), makeFloorMsg({ isUser: true, mes: '买个热面包。' })],
+  }), { plot: '', update: '' });
+  const recallAfterUnfreeze = renderWorldbook({
+    statData: seenArchiveSd,
+    localVars: geoVars,
+    chat: [makeFloorMsg({ isUser: false, mes: '晴天。', statData: seenArchiveSd }), makeFloorMsg({ isUser: true, mes: '以前西郊旧坑道后来怎么了？' })],
+  });
+  assert.match(recallAfterUnfreeze.plot, /地方历史参考[\s\S]*旧坑道已封停/);
+  assert.equal(recallAfterUnfreeze.update, '');
+});

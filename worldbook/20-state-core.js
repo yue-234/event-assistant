@@ -201,6 +201,7 @@ for (let idx = 0; idx < _archiveArr.length; idx += 1) {
     summary,
     day,
     elapsedDays,
+    unseen: _isBoolTrue(item['未目击']),
   });
 }
 
@@ -285,6 +286,16 @@ const _buildDecayHint = (elapsedDays) => {
   return '已过去很久，属于时间冲淡后的自然淡忘，而不是刻意隐瞒；绝大多数人没有印象，只有极少数亲历者被明确问起时才会零星提起，当地环境中最多只剩无人在意的旧痕迹';
 };
 
+const _buildUnfreezeHint = (elapsedDays) => {
+  if (elapsedDays !== null && elapsedDays <= 20) {
+    return '刚过去不久，新格局与善后留下的痕迹依然明显';
+  }
+  if (elapsedDays === null || elapsedDays <= 90) {
+    return '已过去一段时间，临时措施大多已撤除或转为常态，只剩逐渐陈旧的痕迹与新的本地秩序';
+  }
+  return '已过去很久，当时的痕迹大多已自然消退、被掩盖或被新事物取代，不要强行引出新冲突';
+};
+
 // 移除裸问号 [?？]，仅保留明确回顾/追问/怀旧语义词，防止日常问价问路误捞历史
 const _recallIntentRe = /之前|上次|以前|先前|早先|早年|当年|当初|那次|那个|那件|那桩|那条|那处|历史|过往|往事|旧事|后来|怎么样|怎样|怎么了|结果|收场|处理完|解决了吗|还记得|记得吗|回忆|想起|记起|听说|打听|问起|提到|提起|如今|现在如何/;
 
@@ -301,13 +312,13 @@ let _regionEvolveItem = null;
 let _captureCandidate = null;
 let _mergeCandidate = null;
 let _stayScanCandidate = null;
+let _unfreezeArchiveItem = null;
 const _archiveRemoveIndices = [];
 const _matchedArchiveList = [];
 
 const _canRun = !_inCombat && !_upstreamYield && !_isBlockedGenType;
 
 if (_canRun) {
-  const preRetained = [];
   const tempRetained = [];
   const retainedEntries = [];
   const cooldownSeen = new Set();
@@ -333,22 +344,23 @@ if (_canRun) {
       rawKey: entry.rawKey,
       landmark: entry.landmark,
       summary,
+      unseen: isStaleDevelop || !entry.revealed,
     });
   };
 
-  // 4.1 清理脏键与常规退池（正常结案、超期翻篇、或损坏日期的离地余波；当地未显现的发展/余波项豁免当轮超期给 1 轮显现机会）
+  // 4.1 清理脏键与常规退池（正常结案、离地余波满 7/15/30 天直接转入历史冷冻室腾槽、或超期翻篇；当地未显现的发展/余波项豁免当轮超期给 1 轮显现机会）
   for (const dk of _dirtyActiveKeys) {
     _retireList.push({ rawKey: dk, reason: 'dirty' });
   }
   for (const e of _activeEntries) {
     const normalClose = e.state === '余波' && e.revealed === true;
     const exemptLocalStale = e.isLocal && !e.revealed && (e.state === '发展' || e.state === '余波');
-    const corruptAftermath = !e.isLocal && e.state === '余波' && e.dateCorrupt;
-    if (normalClose || corruptAftermath || (e.isStale && !exemptLocalStale)) {
+    const offstageAftermathDue = e.isOffstageAftermathDue;
+    if (normalClose || offstageAftermathDue || (e.isStale && !exemptLocalStale)) {
       _retireList.push({
         rawKey: e.rawKey,
         landmark: e.landmark,
-        reason: normalClose ? 'closed' : (corruptAftermath ? 'aftermath' : 'stale'),
+        reason: normalClose ? 'closed' : (offstageAftermathDue ? 'aftermath' : 'stale'),
       });
       if (e.state === '余波') {
         _pushArchive(e, false);
@@ -363,28 +375,8 @@ if (_canRun) {
         }
       }
     } else {
-      preRetained.push(e);
+      tempRetained.push(e);
     }
-  }
-
-  // 4.1a 满池腾槽归档：仅当留存池位已满（>= maxActive）时，优先无损归档到期离地余波腾槽
-  if (preRetained.length >= _cfg.maxActive) {
-    const earlyDue = preRetained
-      .filter((e) => e.isOffstageAftermathDue)
-      .sort((a, b) => _cmpElapsedDesc(a, b) || (a.rawKey < b.rawKey ? -1 : 1));
-    const earlyDropKeys = new Set();
-    const dropQuota = Math.max(1, preRetained.length - (_cfg.maxActive - 1));
-    for (let i = 0; i < earlyDue.length && i < dropQuota; i += 1) {
-      const e = earlyDue[i];
-      earlyDropKeys.add(e.rawKey);
-      _retireList.push({ rawKey: e.rawKey, landmark: e.landmark, reason: 'aftermath' });
-      _pushArchive(e, false);
-    }
-    for (const e of preRetained) {
-      if (!earlyDropKeys.has(e.rawKey)) tempRetained.push(e);
-    }
-  } else {
-    for (const e of preRetained) tempRetained.push(e);
   }
 
   // 4.1b 同地标重复类去重与同地标超 2 槽兜底裁剪（不归档不写冷却）
@@ -616,12 +608,46 @@ if (_canRun) {
     }
   }
 
-  // 4.3c 同城子地点离场分岔捕获或同日萌芽并案（优先级低于本城/邻镇到期续写，且不与退池/显现/同步撞车，建档地标仍归并锁定城镇名）
+  // 4.3c 历史物理痕迹重返解冻（排在 4.3d/4.3e 之前防镇内走动连续饿死；允许与跨城 4.3a 并行，与退池/数组增删/主动同步/既有显现/续写互斥保下标零错位）
+  if (
+    !_inPrivateLivingRoom
+    && hasValidPublicTown
+    && _retireList.length === 0
+    && _archiveAddList.length === 0
+    && _archiveRemoveIndices.length === 0
+    && _localRevealList.length === 0
+    && _localSyncList.length === 0
+    && !_localEvolveItem
+    && !_regionEvolveItem
+    && _archiveEntries.length > 0
+  ) {
+    const unfreezePool = _archiveEntries.filter((a) => (
+      a.unseen
+      && (a.elapsedDays === null || a.elapsedDays >= 0)
+      && (_isSameLandmark(a.placeInfo, _currentLocInfo) || _isPlaceContainedIn(a.placeInfo, _currentLocInfo))
+    ));
+    if (unfreezePool.length > 0) {
+      unfreezePool.sort((a, b) => {
+        const ae = a.elapsedDays === null ? Infinity : a.elapsedDays;
+        const be = b.elapsedDays === null ? Infinity : b.elapsedDays;
+        if (ae !== be) return ae - be;
+        return b.idx - a.idx;
+      });
+      const picked = unfreezePool[0];
+      _unfreezeArchiveItem = {
+        ...picked,
+        unfreezeHint: _buildUnfreezeHint(picked.elapsedDays),
+      };
+    }
+  }
+
+  // 4.3d 同城子地点离场分岔捕获或同日萌芽并案（优先级低于本城/邻镇到期续写与故地重返解冻，且不与退池/显现/同步撞车，建档地标仍归并锁定城镇名）
   if (
     !_captureCandidate
     && !_mergeCandidate
     && !_localEvolveItem
     && !_regionEvolveItem
+    && !_unfreezeArchiveItem
     && _justLeftSubSpot
     && !prevClosingNow
     && _retireList.length === 0
@@ -653,13 +679,14 @@ if (_canRun) {
     }
   }
 
-  // 4.3d 同地标原地跳天轻扫（仅在同城原地跳 >=2 天时触发，免除闲聊每 5 轮噪音；采集至多 3 条同地标 AI 摘录）
+  // 4.3e 同地标原地跳天轻扫（仅在同城原地跳 >=2 天时触发，免除闲聊每 5 轮噪音；采集至多 3 条同地标 AI 摘录）
   const curMeta = hasValidPublicTown ? _buildSlotMeta(_currentLocInfo) : null;
   if (
     !_captureCandidate
     && !_mergeCandidate
     && !_localEvolveItem
     && !_regionEvolveItem
+    && !_unfreezeArchiveItem
     && !_isContinueGen
     && !_justLeftLandmark
     && _isUserTriggeredTurn
@@ -715,6 +742,7 @@ if (_canRun) {
     const crossRegionPool = [];
 
     for (const a of _archiveEntries) {
+      if (_unfreezeArchiveItem && a.idx === _unfreezeArchiveItem.idx) continue;
       const lmNorm = a.placeInfo.normLandmark;
       const landmarkHit = !!(lmNorm && lmNorm.length >= 2 && lastUserLower.includes(lmNorm));
       const summaryGroups = _extractTokenGroups(a.summary);
@@ -772,6 +800,7 @@ const _isPureCreateTurn = !!((_captureCandidate || _stayScanCandidate)
   && !_needInitActive
   && !_localEvolveItem
   && !_regionEvolveItem
+  && !_unfreezeArchiveItem
   && _dateRepairList.length === 0
   && _localSyncList.length === 0
   && _retireList.length === 0
@@ -782,6 +811,7 @@ const _hasPlotOutput = _canRun && _emitPlot && (
   _localRevealList.length > 0
   || !!_localEvolveItem
   || !!_regionEvolveItem
+  || !!_unfreezeArchiveItem
   || _matchedArchiveList.length > 0
 );
 const _hasCoreUpdateWork = (
@@ -790,6 +820,7 @@ const _hasCoreUpdateWork = (
   || _conditionalRevealList.length > 0
   || !!_localEvolveItem
   || !!_regionEvolveItem
+  || !!_unfreezeArchiveItem
   || !!_captureCandidate
   || !!_mergeCandidate
   || !!_stayScanCandidate

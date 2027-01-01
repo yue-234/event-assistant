@@ -581,7 +581,7 @@ test('三档统一客观时钟（快2/中3/慢6天）× 懒加载当轮续写：
   const localSlow6d = makeBaseState('复兴纪元488年-1月-7日', '红丘省-红叶镇', localSlow5d.事件.事件助手);
   assert.match(renderWorldbook({ statData: localSlow6d, chat: stayChat(localSlow6d) }).update, /本轮当地续写条件同步/);
 
-  // 3) 满池（>=6 槽）腾槽归档：5 槽不提前归档，满 6 槽按 快=7d/中=15d/慢=30d 提前无损归档离地余波且不写冷却
+  // 3) 离地余波到期无条件入冷冻室腾槽：无论池是否满 6 槽，按 快=7d/中=15d/慢=30d 无条件归档进 历史 并带 未目击:true（不写冷却）
   const fiveSlotsSd = makeBaseState('复兴纪元488年-1月-8日', '红丘省-红叶镇', {
     活跃: {
       evt_01: { 地标: '青风省-白石村', 类别: '治安', 节奏: '快', 状态: '余波', 主题: '钱袋案', 现状: '盘查已撤归于平静', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
@@ -591,7 +591,11 @@ test('三档统一客观时钟（快2/中3/慢6天）× 懒加载当轮续写：
       evt_05: { 地标: '青风省-南桥镇', 类别: '势力', 节奏: '慢', 状态: '萌芽', 主题: '换防', 现状: '驻扎', 上次推进日: '复兴纪元488年-1月-8日', 已显现: true },
     },
   });
-  assert.deepEqual(renderWorldbook({ statData: fiveSlotsSd, chat: stayChat(fiveSlotsSd) }), { plot: '', update: '' });
+  const fiveSlotsArchRes = renderWorldbook({ statData: fiveSlotsSd, chat: stayChat(fiveSlotsSd) });
+  assert.equal(fiveSlotsArchRes.plot, '');
+  assert.match(fiveSlotsArchRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+  assert.match(fiveSlotsArchRes.update, /"未目击":true/);
+  assert.doesNotMatch(fiveSlotsArchRes.update, /写入地标冷却/);
 
   const makePressuredArch = (day, tempo) => makeBaseState(day, '红丘省-红叶镇', {
     活跃: {
