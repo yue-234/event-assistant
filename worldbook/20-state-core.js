@@ -1,4 +1,4 @@
-// === 20-state-core.js：3 态地标事件状态机、三档节拍、单城双槽分类互斥、100 条旧事沉淀与双层语义抓回 ===
+// === 20-state-core.js：3 态地标事件状态机、三档节奏、单城双槽分类互斥、100 条历史沉淀与双层语义抓回 ===
 const _hasOwn = (o, k) => !!(o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k));
 
 const _hasRootProp = _hasOwn(_evRoot, '事件助手');
@@ -16,8 +16,8 @@ const _rawCooldown = _eaRoot['冷却'];
 const _hasCooldownObj = !!(_rawCooldown && typeof _rawCooldown === 'object' && !Array.isArray(_rawCooldown));
 const _cooldownObj = _hasCooldownObj ? _rawCooldown : {};
 
-const _hasArchiveProp = _hasOwn(_eaRoot, '旧事');
-const _rawArchive = _eaRoot['旧事'];
+const _hasArchiveProp = _hasOwn(_eaRoot, '历史');
+const _rawArchive = _eaRoot['历史'];
 const _hasArchiveArr = Array.isArray(_rawArchive);
 const _archiveArr = _hasArchiveArr ? _rawArchive : [];
 
@@ -28,20 +28,20 @@ const _activeInitOp = _hasActiveProp ? 'replace' : 'insert';
 const _cooldownInitOp = _hasCooldownProp ? 'replace' : 'insert';
 const _archiveInitOp = _hasArchiveProp ? 'replace' : 'insert';
 
-// 容错归一化：兼容模型偶发近义词，杜绝「收尾→潜伏」死循环与自创分类穿透去重
+// 容错归一化：兼容旧存档与模型偶发近义词，杜绝「收尾→萌芽」死循环与自创分类穿透去重
 const _normState = (raw) => {
   const s = _txt(raw).trim();
-  if (s === '余波' || s === '显化' || s === '潜伏') return s;
+  if (s === '余波' || s === '发展' || s === '萌芽') return s;
   if (/余波|收尾|完结|结案|落定|平息|结束|余韵/.test(s)) return '余波';
-  if (/显化|爆发|发酵|扩散|显现|进行/.test(s)) return '显化';
-  return '潜伏';
+  if (/发展|显化|爆发|发酵|扩散|显现|进行/.test(s)) return '发展';
+  return '萌芽';
 };
 const _normTempo = (raw) => {
   const s = _txt(raw).trim();
-  if (s === '急' || s === '缓' || s === '常') return s;
-  if (/[急速快短]/.test(s)) return '急';
-  if (/[缓慢长久]/.test(s)) return '缓';
-  return '常';
+  if (s === '快' || s === '慢' || s === '中') return s;
+  if (/[急速快短]/.test(s)) return '快';
+  if (/[缓慢长久]/.test(s)) return '慢';
+  return '中';
 };
 const _normTag = (raw) => {
   const s = _txt(raw).trim();
@@ -49,12 +49,12 @@ const _normTag = (raw) => {
   if (_cfg.tags.includes(s)) return s;
   if (/治安|犯罪|盗|窃|偷|警|巡|案|匪|袭|捕|狱|纠/.test(s)) return '治安';
   if (/商贸|经济|商|货|价|贸|税|运|市|摊|船/.test(s)) return '商贸';
-  if (/民生|生计|农|粮|疫|水|桥|路|修|灾|民|居/.test(s)) return '民生';
+  if (/日常|民生|生计|农|粮|疫|水|桥|路|修|灾|民|居/.test(s)) return '日常';
   if (/势力|派系|政|法|令|领主|教会|公会|帮|军|贵族/.test(s)) return '势力';
   if (/异象|魔|灵|遗迹|怪|异|秘|光|雾|诅咒|脉/.test(s)) return '异象';
   return '';
 };
-const _stateRank = (s) => (s === '余波' ? 3 : (s === '显化' ? 2 : 1));
+const _stateRank = (s) => (s === '余波' ? 3 : (s === '发展' ? 2 : 1));
 const _cmpElapsedDesc = (a, b) => {
   const ae = a.elapsedDays === null ? -Infinity : a.elapsedDays;
   const be = b.elapsedDays === null ? -Infinity : b.elapsedDays;
@@ -63,7 +63,7 @@ const _cmpElapsedDesc = (a, b) => {
 };
 const _isBoolTrue = (v) => v === true || _txt(v).trim().toLowerCase() === 'true';
 
-// 1) 解析活跃条目（兼容高频别名键；潜伏态及缺省已显现统一视作 true 防反刍与解冻死锁）
+// 1) 解析活跃条目（仅认标准新键；萌芽态及缺省已显现统一视作 true 防反刍与演化死锁）
 const _activeEntries = [];
 const _dirtyActiveKeys = [];
 const _usedActiveKeys = new Set();
@@ -75,26 +75,32 @@ for (const [rawKey, rawVal] of Object.entries(_activeObj)) {
     continue;
   }
   const landmark = _txt(rawVal['地标']).trim();
-  const arc = _clip(rawVal['脉络'], 40);
-  const status = _clip(rawVal['现状'], 80);
+  const arc = _clip(rawVal['主题'], 40);
+  const status = _clip(rawVal['现状'], 240);
+  const hasTrendKey = _hasOwn(rawVal, '动向');
+  const trend = hasTrendKey ? _clip(rawVal['动向'], 80) : '';
   const placeInfo = _parsePlace(landmark);
   if (!placeInfo.normLandmark || placeInfo.isRegionOnly || placeInfo.isQuietSpace || (!arc && !status)) {
     _dirtyActiveKeys.push(rawKey);
     continue;
   }
-  const state = _normState(rawVal['态'] ?? rawVal['状态']);
-  const tempo = _normTempo(rawVal['节拍']);
+  const state = _normState(_txt(rawVal['状态']).trim());
+  const tempo = _normTempo(_txt(rawVal['节奏']).trim());
   const tempoCfg = _cfg.tempoMap[tempo];
-  const rawTagText = _txt(rawVal['类'] ?? rawVal['类别'] ?? rawVal['类型']).trim();
+  const rawTagText = _txt(rawVal['类别']).trim();
   const tag = _normTag(rawTagText);
-  const lastDay = _normalizeDay(rawVal['上次推进日'] ?? rawVal['更新日']);
+  const rawLastDay = _txt(rawVal['上次推进日']).trim();
+  const lastDay = _normalizeDay(rawLastDay);
   const elapsedDays = lastDay && _currentDay ? _diffDays(lastDay, _currentDay) : null;
-  const dateCorrupt = !!_currentDay && (elapsedDays === null || elapsedDays < 0);
+  const missingLastDay = !rawLastDay;
+  const dateReversed = elapsedDays !== null && elapsedDays < 0;
+  const dateCorrupt = !!_currentDay && !missingLastDay && elapsedDays === null;
   const hasRevealedKey = _hasOwn(rawVal, '已显现');
-  const revealed = state === '潜伏' ? true : (hasRevealedKey ? _isBoolTrue(rawVal['已显现']) : true);
+  const revealed = state === '萌芽' ? true : (hasRevealedKey ? _isBoolTrue(rawVal['已显现']) : false);
   const isLocal = _isSameLandmark(placeInfo, _currentLocInfo);
-  const isStale = elapsedDays !== null && elapsedDays >= tempoCfg.staleExpireDays;
-  const isOffstageAftermathDue = !isLocal && state === '余波' && (
+  const isSameRegionOffstage = !isLocal && _isSameRegion(placeInfo, _currentLocInfo);
+  const isStale = !dateReversed && elapsedDays !== null && elapsedDays >= tempoCfg.staleExpireDays;
+  const isOffstageAftermathDue = !isLocal && state === '余波' && !dateReversed && (
     dateCorrupt || (elapsedDays !== null && elapsedDays >= tempoCfg.aftermathArchiveDays)
   );
   _activeEntries.push({
@@ -108,15 +114,21 @@ for (const [rawKey, rawVal] of Object.entries(_activeObj)) {
     rawTagText,
     arc,
     status,
+    hasTrendKey,
+    trend,
     lastDay,
     elapsedDays,
+    missingLastDay,
+    dateReversed,
     dateCorrupt,
     revealed,
     isLocal,
+    isSameRegionOffstage,
     isStale,
     isOffstageAftermathDue,
     hasRevealedKey,
-    hasStateKey: _hasOwn(rawVal, '态'),
+    hasArcKey: _hasOwn(rawVal, '主题'),
+    hasStateKey: _hasOwn(rawVal, '状态'),
     hasStatusKey: _hasOwn(rawVal, '现状'),
     hasLastDayKey: _hasOwn(rawVal, '上次推进日'),
   });
@@ -127,7 +139,11 @@ const _activeCooldownPlaces = [];
 let _cooldownCleanList = [];
 for (const [rawKey, rawVal] of Object.entries(_cooldownObj)) {
   if (!rawKey || _unsafeKeys.has(rawKey)) continue;
-  const day = _normalizeDay(typeof rawVal === 'object' && rawVal ? rawVal['日'] : rawVal);
+  const day = _normalizeDay(
+    typeof rawVal === 'object' && rawVal
+      ? _txt(rawVal['日期']).trim()
+      : rawVal,
+  );
   if (!day) {
     _cooldownCleanList.push(rawKey);
     continue;
@@ -141,7 +157,7 @@ for (const [rawKey, rawVal] of Object.entries(_cooldownObj)) {
 }
 const _isOnCooldown = (placeInfo) => _activeCooldownPlaces.some((p) => _isSameLandmark(p, placeInfo));
 
-// 3) 解析旧事沉淀列表（上限 100 条；记录脏元素索引优先清理，并去重防半截退池重复写入）
+// 3) 解析历史沉淀列表（上限 100 条；记录脏元素裁剪索引）
 const _archiveEntries = [];
 const _archiveDirtyIndices = [];
 const _archiveDedupSet = new Set();
@@ -152,13 +168,13 @@ for (let idx = 0; idx < _archiveArr.length; idx += 1) {
     continue;
   }
   const landmark = _txt(item['地标']).trim();
-  const summary = _clip(item['事'], 90);
+  const summary = _clip(item['摘要'], 120);
   if (!landmark || !summary) {
     _archiveDirtyIndices.push(idx);
     continue;
   }
   const placeInfo = _parsePlace(landmark);
-  const day = _normalizeDay(item['日']);
+  const day = _normalizeDay(item['日期']);
   const elapsedDays = day && _currentDay ? _diffDays(day, _currentDay) : null;
   _archiveDedupSet.add(`${placeInfo.normLandmark}|${summary}`);
   _archiveEntries.push({
@@ -216,29 +232,57 @@ const _countGroupHits = (textLower, groups) => {
   }
   return hits;
 };
+// 主题精准命中：短中文主题直接包含；中文长主题须命中 >=2 个不重叠非停用词锚点；英文主题按词边界匹配防子串误撞
+const _isArcStrongHit = (textLower, rawArc) => {
+  const arc = _txt(rawArc).trim().toLowerCase();
+  if (!textLower || arc.length < _cfg.minEntityGramLen) return false;
+  const hasCjk = /[\u4e00-\u9fa5]/.test(arc);
+  if (!hasCjk) {
+    const enTokens = arc.match(/[a-z0-9]{3,}/g) || [];
+    for (const tok of enTokens) {
+      const re = new RegExp(`(?:^|[^a-z0-9])${tok}(?:$|[^a-z0-9])`);
+      if (re.test(textLower)) return true;
+    }
+    return false;
+  }
+  if (!_stopTokens.has(arc) && textLower.includes(arc)) return true;
+  const hitStarts = [];
+  for (let i = 0; i <= arc.length - 2; i += 1) {
+    const bi = arc.slice(i, i + 2);
+    if (!/^[\u4e00-\u9fa5]{2}$/.test(bi) || _stopTokens.has(bi)) continue;
+    if (textLower.includes(bi)) {
+      if (hitStarts.some((prev) => i - prev >= 2)) return true;
+      hitStarts.push(i);
+    }
+  }
+  return false;
+};
 
 const _buildDecayHint = (elapsedDays) => {
   if (elapsedDays !== null && elapsedDays < _cfg.recallRecentDays) {
     return '近期刚落定，当地不少人仍留有印象，被问起时可以自然交代收场';
   }
   if (elapsedDays === null || elapsedDays <= _cfg.recallMidDays) {
-    return '热度已经过去，临时措施早已撤销，外人与过客大多不知情或已经淡忘，只有当地老住户、相关行业人员或当事方被问起时才会回忆起收场';
+    return '热度已经过去，临时措施早已撤销，外来者与过客大多不知情或已经淡忘，只有当地常住居民、相关行业人员或当事方被问起时才会提起当时的收场';
   }
-  return '早已成为陈年往事，这是时间冲淡后的自然淡忘而非刻意隐瞒，绝大多数人没有印象，只有极少数亲历者被明确问及时才会零星提起，当地环境中最多只剩无人在意的静物残痕';
+  return '已过去很久，属于时间冲淡后的自然淡忘，而不是刻意隐瞒；绝大多数人没有印象，只有极少数亲历者被明确问起时才会零星提起，当地环境中最多只剩无人在意的旧痕迹';
 };
 
-// 移除裸问号 [?？]，仅保留明确回顾/追问/怀旧语义词，防止日常问价问路误捞旧事
-const _recallIntentRe = /之前|上次|以前|先前|早先|早年|当年|当初|那次|那个|那件|那桩|那条|那处|往事|旧事|后来|怎么样|怎样|怎么了|结果|收场|处理完|解决了吗|还记得|记得吗|回忆|想起|记起|听说|打听|问起|提到|提起|如今|现在如何/;
+// 移除裸问号 [?？]，仅保留明确回顾/追问/怀旧语义词，防止日常问价问路误捞历史
+const _recallIntentRe = /之前|上次|以前|先前|早先|早年|当年|当初|那次|那个|那件|那桩|那条|那处|历史|过往|往事|旧事|后来|怎么样|怎样|怎么了|结果|收场|处理完|解决了吗|还记得|记得吗|回忆|想起|记起|听说|打听|问起|提到|提起|如今|现在如何/;
 
 // 4) 仅在非战斗、非阻塞生成类型且非上游礼让期运行状态机决策
 const _retireList = [];
 const _archiveAddList = [];
 const _cooldownAddList = [];
+const _dateRepairList = [];
 const _localRevealList = [];
 const _conditionalRevealList = [];
 const _localSyncList = [];
-let _dueAdvanceItem = null;
+let _localEvolveItem = null;
+let _regionEvolveItem = null;
 let _captureCandidate = null;
+let _mergeCandidate = null;
 let _stayScanCandidate = null;
 const _archiveRemoveIndices = [];
 const _matchedArchiveList = [];
@@ -251,28 +295,37 @@ if (_canRun) {
   const retainedEntries = [];
   const cooldownSeen = new Set();
 
-  const _pushArchive = (entry, needCompose) => {
-    const summary = entry.status || entry.arc;
+  const _buildArchiveSummary = (entry, isStaleDevelop) => {
+    const arc = _txt(entry.arc).trim();
+    const status = _txt(entry.status).trim();
+    const tail = isStaleDevelop ? '（时间推移后已自然平息）' : '';
+    const maxBody = tail ? Math.max(20, 120 - Array.from(tail).length) : 120;
+    if (!status) return `${_clip(arc, maxBody)}${tail}`;
+    if (!arc) return `${_clip(status, maxBody)}${tail}`;
+    const head = Array.from(arc).slice(0, 4).join('');
+    const merged = status.includes(head) ? status : `${arc}：${status}`;
+    return `${_clip(merged, maxBody)}${tail}`;
+  };
+  const _pushArchive = (entry, isStaleDevelop = false) => {
+    const summary = _buildArchiveSummary(entry, isStaleDevelop);
+    if (!summary) return;
     const dedupKey = `${entry.placeInfo.normLandmark}|${summary}`;
-    if (!needCompose && _archiveDedupSet.has(dedupKey)) return;
+    if (_archiveDedupSet.has(dedupKey)) return;
     _archiveDedupSet.add(dedupKey);
     _archiveAddList.push({
       rawKey: entry.rawKey,
       landmark: entry.landmark,
-      arc: entry.arc,
-      status: entry.status,
       summary,
-      needCompose,
     });
   };
 
-  // 4.1 清理脏键与常规退池（正常结案、超期翻篇、或损坏日期的离地余波；当地未显现显化项豁免当轮超期给 1 轮显现机会）
+  // 4.1 清理脏键与常规退池（正常结案、超期翻篇、或损坏日期的离地余波；当地未显现的发展/余波项豁免当轮超期给 1 轮显现机会）
   for (const dk of _dirtyActiveKeys) {
     _retireList.push({ rawKey: dk, reason: 'dirty' });
   }
   for (const e of _activeEntries) {
     const normalClose = e.state === '余波' && e.revealed === true;
-    const exemptLocalStale = e.isLocal && !e.revealed && e.state === '显化';
+    const exemptLocalStale = e.isLocal && !e.revealed && (e.state === '发展' || e.state === '余波');
     const corruptAftermath = !e.isLocal && e.state === '余波' && e.dateCorrupt;
     if (normalClose || corruptAftermath || (e.isStale && !exemptLocalStale)) {
       _retireList.push({
@@ -281,10 +334,8 @@ if (_canRun) {
         reason: normalClose ? 'closed' : (corruptAftermath ? 'aftermath' : 'stale'),
       });
       if (e.state === '余波') {
-        // 同时含起因脉络与收场现状且现状未覆盖起因时，让模型合并为含起因专名与收场的 ≤45 字旧事，防考据失忆
-        const needMergeArc = !!(e.arc && e.status && !e.status.includes(e.arc.slice(0, Math.min(4, e.arc.length))));
-        _pushArchive(e, !e.status || needMergeArc);
-      } else if (e.state === '显化' && e.isStale) {
+        _pushArchive(e, false);
+      } else if (e.state === '发展' && e.isStale) {
         _pushArchive(e, true);
       }
       if (normalClose && e.landmark && !_unsafeKeys.has(e.landmark)) {
@@ -299,19 +350,18 @@ if (_canRun) {
     }
   }
 
-  // 4.1a 池压弹性归档：仅当留存池位吃紧（>= 5 槽）时，提前无损归档到期离地余波腾槽；池空时留待重返撞见鲜活余波
-  if (preRetained.length >= _cfg.aftermathEarlyArchiveThreshold) {
+  // 4.1a 满池腾槽归档：仅当留存池位已满（>= maxActive）时，优先无损归档到期离地余波腾槽
+  if (preRetained.length >= _cfg.maxActive) {
     const earlyDue = preRetained
       .filter((e) => e.isOffstageAftermathDue)
       .sort((a, b) => _cmpElapsedDesc(a, b) || (a.rawKey < b.rawKey ? -1 : 1));
     const earlyDropKeys = new Set();
-    const dropQuota = Math.max(1, preRetained.length - (_cfg.aftermathEarlyArchiveThreshold - 1));
+    const dropQuota = Math.max(1, preRetained.length - (_cfg.maxActive - 1));
     for (let i = 0; i < earlyDue.length && i < dropQuota; i += 1) {
       const e = earlyDue[i];
       earlyDropKeys.add(e.rawKey);
       _retireList.push({ rawKey: e.rawKey, landmark: e.landmark, reason: 'aftermath' });
-      const needMergeArc = !!(e.arc && e.status && !e.status.includes(e.arc.slice(0, Math.min(4, e.arc.length))));
-      _pushArchive(e, !e.status || needMergeArc);
+      _pushArchive(e, false);
     }
     for (const e of preRetained) {
       if (!earlyDropKeys.has(e.rawKey)) tempRetained.push(e);
@@ -343,7 +393,7 @@ if (_canRun) {
     const addKeySet = new Set(_cooldownAddList);
     _cooldownCleanList = _cooldownCleanList.filter((k) => !addKeySet.has(k));
   }
-  // 计算旧事裁剪索引：优先移除脏元素（倒序安全删除），不足再补删 /0
+  // 计算历史裁剪索引：优先移除脏元素（倒序安全删除），不足再补删 /0
   if (_archiveAddList.length > 0) {
     const trimNeed = Math.max(0, _archiveArr.length + _archiveAddList.length - _cfg.maxArchive);
     if (trimNeed > 0) {
@@ -357,10 +407,30 @@ if (_canRun) {
     }
   }
 
-  // 4.2 留存条目：本地显现（单城单轮限 1 条，绝不显现潜伏态）、被动按需同步（含上轮 AI 破案续链）、当地解冻与离地演化
+  // 4.2 留存条目：缺日期只补锚点不跳态；本城既有未显现重返目击、主动介入被动同步、以及按需懒加载到期续写（仅本城或同省邻镇）
   const lastUserLower = _lastUserText.toLowerCase();
   const lastAiLower = _lastPriorAiPublicText.toLowerCase();
-  const localUnrevealed = retainedEntries.filter((e) => e.isLocal && !e.revealed && e.state !== '潜伏' && !!(e.status || e.arc));
+  const hasValidPublicTown = !!(
+    _currentLocInfo.normLandmark
+    && !_currentLocInfo.isRegionOnly
+    && !_currentLocInfo.isQuietSpace
+  );
+
+  for (const e of retainedEntries) {
+    if (e.missingLastDay && _currentDay) {
+      _dateRepairList.push(e);
+    }
+  }
+
+  // 本城未显现的既有变化（如先在邻镇听过风声推至发展/余波，尚未满下一周期便重返本城）：在非私密起居房时优先直接显现
+  const localUnrevealed = _inPrivateLivingRoom
+    ? []
+    : retainedEntries.filter((e) => (
+      e.isLocal
+      && !e.revealed
+      && e.state !== '萌芽'
+      && !!(e.status || e.arc)
+    ));
   let revealedNowItem = null;
   if (localUnrevealed.length > 0) {
     localUnrevealed.sort((a, b) => (
@@ -373,48 +443,71 @@ if (_canRun) {
     _conditionalRevealList.push(revealedNowItem);
   }
 
-  const dueCandidates = [];
+  const localEvolveCandidates = [];
+  const regionEvolveCandidates = [];
   for (const e of retainedEntries) {
     if (e.isLocal) {
       const canSync = e.revealed === true || e === revealedNowItem;
+      const arcGroups = canSync ? _extractTokenGroups(e.arc) : [];
       const groups = canSync ? _extractTokenGroups(`${e.arc} ${e.status}`) : [];
+      const arcHits = arcGroups.length > 0 ? _countGroupHits(lastUserLower, arcGroups) : 0;
       const userHits = groups.length > 0 ? _countGroupHits(lastUserLower, groups) : 0;
-      // 主动破案续链：当本轮玩家用代词收尾未复读原词根、但紧邻上轮 AI 刚围绕该事态展开（命中 >=2 词组）时保持同步开放
-      const aiContinue = e.revealed === true && _isUserTriggeredTurn && groups.length >= 2 && _countGroupHits(lastAiLower, groups) >= 2;
-      if (canSync && (userHits > 0 || aiContinue) && (e.state !== '余波' || e.revealed)) {
+      const arcStrongHit = canSync && _isArcStrongHit(lastUserLower, e.arc);
+      const hasValidArc = _txt(e.arc).trim().length >= _cfg.minEntityGramLen;
+      const userMatched = e.state === '萌芽'
+        ? (hasValidArc ? arcStrongHit : userHits >= 2)
+        : (arcHits > 0 || userHits >= (groups.length >= 4 ? 2 : 1));
+      const aiContinue = e.revealed === true
+        && e.state !== '萌芽'
+        && _isUserTriggeredTurn
+        && groups.length >= 2
+        && _countGroupHits(lastAiLower, groups) >= 2;
+      if (canSync && (userMatched || aiContinue) && (e.state !== '余波' || e.revealed)) {
         _localSyncList.push(e);
       } else if (
         e.revealed === true
-        && (e.state === '潜伏' || e.state === '显化')
-        && (e.dateCorrupt || (e.elapsedDays !== null && e.elapsedDays >= e.tempoCfg.localUnfreezeDays))
+        && !e.missingLastDay
+        && !e.dateReversed
+        && (e.state === '萌芽' || e.state === '发展')
+        && (e.dateCorrupt || (e.elapsedDays !== null && e.elapsedDays >= e.tempoCfg.advanceDays))
       ) {
-        const cycleDays = e.tempoCfg.localUnfreezeDays;
+        const cycleDays = e.tempoCfg.advanceDays;
         const effDays = e.dateCorrupt ? cycleDays : e.elapsedDays;
-        dueCandidates.push({
+        localEvolveCandidates.push({
           ...e,
-          advanceKind: 'local',
           cycleDays,
           effDays,
-          forceAdvance: !e.dateCorrupt && effDays >= cycleDays * 2,
+          jumpToAftermath: e.state === '萌芽' && !e.dateCorrupt && effDays >= Math.max(cycleDays * 3, 10),
           overdueRatio: effDays / cycleDays,
         });
       }
     } else if (
-      (e.state === '潜伏' || e.state === '显化')
-      && (e.dateCorrupt || (e.elapsedDays !== null && e.elapsedDays >= e.tempoCfg.offstageAdvanceDays))
+      hasValidPublicTown
+      && e.isSameRegionOffstage
+      && !e.missingLastDay
+      && !e.dateReversed
+      && (e.state === '萌芽' || e.state === '发展')
+      && (e.dateCorrupt || (e.elapsedDays !== null && e.elapsedDays >= e.tempoCfg.advanceDays))
     ) {
-      const cycleDays = e.tempoCfg.offstageAdvanceDays;
+      const cycleDays = e.tempoCfg.advanceDays;
       const effDays = e.dateCorrupt ? cycleDays : e.elapsedDays;
-      dueCandidates.push({
+      regionEvolveCandidates.push({
         ...e,
-        advanceKind: 'offstage',
         cycleDays,
         effDays,
-        forceAdvance: !e.dateCorrupt && effDays >= cycleDays * 2,
+        jumpToAftermath: e.state === '萌芽' && !e.dateCorrupt && effDays >= Math.max(cycleDays * 3, 10),
         overdueRatio: effDays / cycleDays,
       });
     }
   }
+
+  const _cmpEvolve = (a, b) => {
+    const ratioDiff = b.overdueRatio - a.overdueRatio;
+    if (Math.abs(ratioDiff) > 1e-6) return ratioDiff;
+    return (b.effDays - a.effDays) || (a.rawKey < b.rawKey ? -1 : 1);
+  };
+  localEvolveCandidates.sort(_cmpEvolve);
+  regionEvolveCandidates.sort(_cmpEvolve);
 
   const _pickNextEventKey = () => {
     let nextNum = 1;
@@ -430,70 +523,118 @@ if (_canRun) {
     return { existing, usedTags, allowedTags };
   };
 
-  // 先预排演化候选（识别是否存在必须优先放行的 2 倍周期防饿死强推项）
-  const eligibleDue = dueCandidates.filter((c) => !(c.advanceKind === 'local' && !c.forceAdvance && _localRevealList.length > 0));
-  eligibleDue.sort((a, b) => {
-    if (a.forceAdvance !== b.forceAdvance) return a.forceAdvance ? -1 : 1;
-    if (a.forceAdvance && b.forceAdvance) {
-      return (b.effDays - a.effDays) || (a.rawKey < b.rawKey ? -1 : 1);
-    }
-    const ratioDiff = b.overdueRatio - a.overdueRatio;
-    if (Math.abs(ratioDiff) > 1e-6) return ratioDiff;
-    return (b.effDays - a.effDays) || (a.rawKey < b.rawKey ? -1 : 1);
-  });
-  const topDue = eligibleDue.length > 0 ? eligibleDue[0] : null;
-  const hasForceDue = !!(topDue && topDue.forceAdvance);
-
-  // 4.3 离地标捕获优先于非强推后台演化；但已有 2 倍周期防饿死强推项时先放行强推，杜绝连续跨城饿死远方事件
+  // 4.3a 跨城离开捕获（唯一离城窗口，优先于非本城显现/邻镇续写，但绝不抢本城既有显现；同城单日限开 1 槽，当日已有萌芽项转并案检视）
   const prevMeta = _justLeftLandmark ? _buildSlotMeta(_prevLocInfo) : null;
   const prevClosingNow = _justLeftLandmark && _retireList.some((r) => (
     (r.reason === 'closed' || r.reason === 'aftermath')
     && r.landmark
     && _isSameLandmark(_parsePlace(r.landmark), _prevLocInfo)
   ));
-  if (
-    !hasForceDue
-    && _justLeftLandmark
+  const _leaveBaseDay = _currentDay || _prevDay || '<当前世界日期>';
+  const _sameDaySprout = (_justLeftLandmark && prevMeta && _currentDay)
+    ? (prevMeta.existing.find((e) => (
+      e.state === '萌芽'
+      && !e.missingLastDay
+      && !e.dateReversed
+      && e.lastDay === _currentDay
+    )) || null)
+    : null;
+  const _canCapturePrev = !!(
+    _justLeftLandmark
+    && !_sameDaySprout
     && retainedEntries.length < _cfg.maxActive
     && prevMeta.existing.length < _cfg.maxPerLandmark
     && prevMeta.allowedTags.length > 0
     && !_isOnCooldown(_prevLocInfo)
     && !prevClosingNow
-  ) {
+  );
+  if (_justLeftCity && _canCapturePrev) {
     _captureCandidate = {
       nextKey: _pickNextEventKey(),
       landmark: _prevLocInfo.canonical || _prevLocInfo.landmark,
       rawLandmark: _prevLocInfo.landmark,
-      baseDay: _prevDay || _currentDay || '<当前世界日期>',
+      baseDay: _leaveBaseDay,
       existingItems: prevMeta.existing,
       usedTags: prevMeta.usedTags,
       allowedTags: prevMeta.allowedTags,
+      isSubSpotLeave: false,
+      fromRawLoc: '',
+      toRawLoc: '',
+    };
+  } else if (_justLeftCity && _sameDaySprout && !prevClosingNow) {
+    _mergeCandidate = {
+      entry: _sameDaySprout,
+      landmark: _prevLocInfo.canonical || _prevLocInfo.landmark,
+      isSubSpotLeave: false,
+      fromRawLoc: _clip(_pairPrevLoc, 40),
+      toRawLoc: _clip(_worldLoc, 40),
     };
   }
 
-  // 4.3b 静默演化（重型退池轮 >=2 条时顺延非强推演化，降低单轮 Patch 过载）
-  if (!_captureCandidate && topDue) {
-    const heavyRetirePause = _retireList.length >= 2 && !topDue.forceAdvance;
-    if (!heavyRetirePause && (!_deferOffstageAdvance || topDue.forceAdvance)) {
-      _dueAdvanceItem = {
-        ...topDue,
-        nextState: topDue.state === '潜伏' ? '显化' : '余波',
+  // 4.3b 按需懒加载当轮续写（单轮前台至多 1 条动态，避免喧宾夺主；纯私密起居房暂缓；优先本城，再同省邻镇；外省彻底屏蔽 0 Token）
+  if (!_inPrivateLivingRoom && _localRevealList.length === 0 && !_captureCandidate && !_mergeCandidate && _retireList.length < 2) {
+    if (localEvolveCandidates.length > 0) {
+      const top = localEvolveCandidates[0];
+      const nextState = (top.state === '发展' || top.jumpToAftermath) ? '余波' : '发展';
+      _localEvolveItem = {
+        ...top,
+        nextState,
+        isClosing: nextState === '余波',
+      };
+    } else if (regionEvolveCandidates.length > 0) {
+      const top = regionEvolveCandidates[0];
+      const nextState = (top.state === '发展' || top.jumpToAftermath) ? '余波' : '发展';
+      _regionEvolveItem = {
+        ...top,
+        nextState,
+        isClosing: nextState === '余波',
       };
     }
   }
 
-  // 4.3c 同地标驻留轻扫（按本城连续每 5 轮或原地跳 >=2 天触发；首尾截断采集至多 5 条同地标 AI 摘录，免疫隐藏楼索引截断）
-  const curMeta = _currentLocInfo.normLandmark && !_currentLocInfo.isRegionOnly && !_currentLocInfo.isQuietSpace
-    ? _buildSlotMeta(_currentLocInfo)
-    : null;
-  const hitStayTrigger = (
-    (_stayTurns >= _cfg.stayScanIntervalTurns && (_stayTurns % _cfg.stayScanIntervalTurns === 0))
-    || _sameLocJumpDays >= _cfg.stayScanJumpDays
-  );
+  // 4.3c 同城子地点离场分岔捕获或同日萌芽并案（优先级低于本城/邻镇到期续写，且不与退池/显现/同步撞车，建档地标仍归并锁定城镇名）
   if (
     !_captureCandidate
-    && !_dueAdvanceItem
-    && !_deferOffstageAdvance
+    && !_mergeCandidate
+    && !_localEvolveItem
+    && !_regionEvolveItem
+    && _justLeftSubSpot
+    && !prevClosingNow
+    && _retireList.length === 0
+    && _localRevealList.length === 0
+    && _localSyncList.length === 0
+  ) {
+    if (_sameDaySprout) {
+      _mergeCandidate = {
+        entry: _sameDaySprout,
+        landmark: _prevLocInfo.canonical || _prevLocInfo.landmark,
+        isSubSpotLeave: true,
+        fromRawLoc: _clip(_pairPrevLoc, 40),
+        toRawLoc: _clip(_worldLoc, 40),
+      };
+    } else if (_canCapturePrev) {
+      _captureCandidate = {
+        nextKey: _pickNextEventKey(),
+        landmark: _prevLocInfo.canonical || _prevLocInfo.landmark,
+        rawLandmark: _prevLocInfo.landmark,
+        baseDay: _leaveBaseDay,
+        existingItems: prevMeta.existing,
+        usedTags: prevMeta.usedTags,
+        allowedTags: prevMeta.allowedTags,
+        isSubSpotLeave: true,
+        fromRawLoc: _clip(_pairPrevLoc, 40),
+        toRawLoc: _clip(_worldLoc, 40),
+      };
+    }
+  }
+
+  // 4.3d 同地标原地跳天轻扫（仅在同城原地跳 >=2 天时触发，免除闲聊每 5 轮噪音；采集至多 3 条同地标 AI 摘录）
+  const curMeta = hasValidPublicTown ? _buildSlotMeta(_currentLocInfo) : null;
+  if (
+    !_captureCandidate
+    && !_mergeCandidate
+    && !_localEvolveItem
+    && !_regionEvolveItem
     && !_isContinueGen
     && !_justLeftLandmark
     && _isUserTriggeredTurn
@@ -505,7 +646,7 @@ if (_canRun) {
     && curMeta.existing.length < _cfg.maxPerLandmark
     && curMeta.allowedTags.length > 0
     && !_isOnCooldown(_currentLocInfo)
-    && hitStayTrigger
+    && _sameLocJumpDays >= _cfg.stayScanJumpDays
   ) {
     _stayScanCandidate = {
       nextKey: _pickNextEventKey(),
@@ -519,7 +660,7 @@ if (_canRun) {
         const parts = [];
         let skipTailAi = _isReplaceLastAiGen;
         let scannedNonSys = 0;
-        for (let id = _chatList.length - 1; id >= 0 && scannedNonSys < _cfg.floorScanLimit && parts.length < _cfg.stayScanIntervalTurns; id -= 1) {
+        for (let id = _chatList.length - 1; id >= 0 && scannedNonSys < _cfg.floorScanLimit && parts.length < 3; id -= 1) {
           const msg = _chatList[id];
           if (!msg || msg.is_system) continue;
           scannedNonSys += 1;
@@ -533,7 +674,7 @@ if (_canRun) {
             const locText = _txt(_obj(st['世界'])['地点']).trim();
             if (locText && !_isSameLandmark(_parsePlace(locText), _currentLocInfo)) break;
           }
-          const snip = _extractPublicSnippet(msg.mes, 120, true);
+          const snip = _extractPublicSnippet(msg.mes, 180, true);
           if (snip) parts.unshift(snip);
         }
         return parts;
@@ -541,7 +682,7 @@ if (_canRun) {
     };
   }
 
-  // 4.4 旧事双层语义抓回（拆分地标精准命中与正文词组命中，100 条规模下守住常态 +0 Token，绝不漏指名外省 2 字地标）
+  // 4.4 历史双层语义抓回（拆分地标精准命中与正文词组命中，100 条规模下守住常态 +0 Token，绝不漏指名外省 2 字地标）
   if (_archiveEntries.length > 0 && lastUserLower) {
     const hasRecallIntent = _recallIntentRe.test(_lastUserText);
     const sameRegionPool = [];
@@ -598,22 +739,33 @@ const _standaloneRevealList = _conditionalRevealList.filter((e) => !_syncKeySet.
 const _existingSubContainers = [];
 if (_hasActiveObj) _existingSubContainers.push('`/事件/事件助手/活跃`');
 if (_hasCooldownObj) _existingSubContainers.push('`/事件/事件助手/冷却`');
-if (_hasArchiveArr) _existingSubContainers.push('`/事件/事件助手/旧事`');
+if (_hasArchiveArr) _existingSubContainers.push('`/事件/事件助手/历史`');
 
 const _activeKeySummary = _activeEntries.map((e) => e.rawKey).join('、');
 const _isPureCreateTurn = !!((_captureCandidate || _stayScanCandidate)
-  && !_dueAdvanceItem
+  && !_needInitActive
+  && !_localEvolveItem
+  && !_regionEvolveItem
+  && _dateRepairList.length === 0
   && _localSyncList.length === 0
   && _retireList.length === 0
   && _standaloneRevealList.length === 0
   && _cooldownCleanList.length === 0);
-const _hasAdvanceOrSync = !!(_dueAdvanceItem || _localSyncList.length);
-const _hasPlotOutput = _canRun && _emitPlot && (_localRevealList.length > 0 || _matchedArchiveList.length > 0);
+const _hasAdvanceOrSync = !!(_localEvolveItem || _regionEvolveItem || _localSyncList.length);
+const _hasPlotOutput = _canRun && _emitPlot && (
+  _localRevealList.length > 0
+  || !!_localEvolveItem
+  || !!_regionEvolveItem
+  || _matchedArchiveList.length > 0
+);
 const _hasCoreUpdateWork = (
   _retireList.length > 0
+  || _dateRepairList.length > 0
   || _conditionalRevealList.length > 0
-  || !!_dueAdvanceItem
+  || !!_localEvolveItem
+  || !!_regionEvolveItem
   || !!_captureCandidate
+  || !!_mergeCandidate
   || !!_stayScanCandidate
   || _localSyncList.length > 0
 );

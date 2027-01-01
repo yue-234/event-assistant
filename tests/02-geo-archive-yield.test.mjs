@@ -30,8 +30,8 @@ test('真实原卡 4 层地理树（含 continent 根与 is_geographic:false）�
   // 1) 同帝国不同省（银霜省霜港镇 vs 红丘省风车镇）与跨国（索伦蒂斯海风港）泛问均不跨省串戏
   const crossProvSd = makeState('复兴纪元488年-3月-10日', '银霜省-霜港镇-酒馆', {
     活跃: {},
-    旧事: [
-      { 地标: '红丘省-风车镇', 事: '镇外水车修缮完毕恢复磨面', 日: '复兴纪元488年-2月-1日' },
+    历史: [
+      { 地标: '红丘省-风车镇', 摘要: '镇外水车修缮完毕恢复磨面', 日期: '复兴纪元488年-2月-1日' },
     ],
   });
   assert.equal(
@@ -65,8 +65,8 @@ test('真实原卡 4 层地理树（含 continent 根与 is_geographic:false）�
   // 1c) 身处索伦蒂斯王国海风港泛问“之前怎么样了？”：绝不因共享 continent 根而跨国捞出奥古斯提姆帝国风车镇的旧事
   const crossCountrySd = makeState('复兴纪元488年-3月-10日', '海风港-酒馆', {
     活跃: {},
-    旧事: [
-      { 地标: '红丘省-风车镇', 事: '镇外水车修缮完毕恢复磨面', 日: '复兴纪元488年-2月-1日' },
+    历史: [
+      { 地标: '红丘省-风车镇', 摘要: '镇外水车修缮完毕恢复磨面', 日期: '复兴纪元488年-2月-1日' },
     ],
   });
   const rCross = renderWorldbook({
@@ -84,8 +84,8 @@ test('真实原卡 4 层地理树（含 continent 根与 is_geographic:false）�
     活跃: {
       evt_01: {
         地标: '红丘省-风车镇',
-        态: '显化',
-        脉络: '商街戒备',
+        状态: '发展',
+        主题: '商街戒备',
         现状: '商街铺面加锁盘问生客',
         上次推进日: '复兴纪元488年-3月-5日',
         已显现: false,
@@ -123,8 +123,8 @@ test('真实原卡 4 层地理树（含 continent 根与 is_geographic:false）�
     活跃: {
       evt_01: {
         地标: '奥古斯提姆帝国-红丘省-风车镇',
-        态: '显化',
-        脉络: '商街戒备',
+        状态: '发展',
+        主题: '商街戒备',
         现状: '商街铺面加锁盘问生客',
         上次推进日: '复兴纪元488年-3月-5日',
         已显现: false,
@@ -168,8 +168,8 @@ test('原卡每月固定 30 天历法（2月30日→3月1日 = 1天）不误清�
     活跃: {
       evt_01: {
         地标: '红丘省-黑松谷',
-        态: '潜伏',
-        脉络: '矿脉异动',
+        状态: '萌芽',
+        主题: '矿脉异动',
         现状: '谷口有异常足迹',
         上次推进日: '复兴纪元488年-2月-27日',
         已显现: true,
@@ -178,8 +178,8 @@ test('原卡每月固定 30 天历法（2月30日→3月1日 = 1天）不误清�
     冷却: {
       '红丘省-白石村': '复兴纪元488年-2月-30日',
     },
-    旧事: [
-      { 地标: '红丘省-红叶镇', 事: '昨日集市风波平息', 日: '复兴纪元488年-2月-30日' },
+    历史: [
+      { 地标: '红丘省-红叶镇', 摘要: '昨日集市风波平息', 日期: '复兴纪元488年-2月-30日' },
     ],
   });
   // 2月27日 → 3月1日 按每月30天 = 4天（恰好到期推进）；2月30日 → 3月1日 = 1天（冷却不应过期被清理，旧事显示已过约1天）
@@ -190,24 +190,25 @@ test('原卡每月固定 30 天历法（2月30日→3月1日 = 1天）不误清�
       makeFloorMsg({ isUser: true, mes: '之前集市那事后来怎么样了？' }),
     ],
   });
-  assert.match(res.update, /本轮离地静默演化/);
+  assert.match(res.plot, /周边城镇风声续写/);
+  assert.match(res.update, /本轮周边风声续写条件同步/);
   assert.match(res.update, /已过 4 天/);
   assert.doesNotMatch(res.update, /过期冷却清理/);
   assert.match(res.plot, /已过约1天/);
   assert.doesNotMatch(res.plot, /已过约-/);
 });
 
-test('旧事双层语义抓回：同大区口语最多 3 条；老家有旧事时指名外省旧事不被短路饿死；三级时间衰减准确', () => {
+test('历史双层语义抓回：同大区口语最多 3 条；老家有历史时指名外省历史不被短路饿死；三级时间衰减准确', () => {
   const archive = [
-    { 地标: '红丘省-赤叶林带东段', 事: '开春巡林队查封北岔私运点，盘查已撤，岔口留一废棚', 日: '复兴纪元488年-1月-10日' },
-    { 地标: '红丘省-红叶镇', 事: '商街失窃风波平息，铺面多添了门栓与巡夜', 日: '复兴纪元488年-3月-20日' },
-    { 地标: '红丘省-白石村', 事: '石桥修缮完毕，商车通行顺畅许多', 日: '复兴纪元488年-4月-25日' },
-    { 地标: '红丘省-黑松谷', 事: '早先矿道塌方已清理重开', 日: '复兴纪元488年-4月-28日' },
-    { 地标: '青风省-渡口镇', 事: '盐船冰封延误结束，盐价回落至常价', 日: '复兴纪元488年-2月-1日' },
+    { 地标: '红丘省-赤叶林带东段', 摘要: '开春巡林队查封北岔私运点，盘查已撤，岔口留一废棚', 日期: '复兴纪元488年-1月-10日' },
+    { 地标: '红丘省-红叶镇', 摘要: '商街失窃风波平息，铺面多添了门栓与巡夜', 日期: '复兴纪元488年-3月-20日' },
+    { 地标: '红丘省-白石村', 摘要: '石桥修缮完毕，商车通行顺畅许多', 日期: '复兴纪元488年-4月-25日' },
+    { 地标: '红丘省-黑松谷', 摘要: '早先矿道塌方已清理重开', 日期: '复兴纪元488年-4月-28日' },
+    { 地标: '青风省-渡口镇', 摘要: '盐船冰封延误结束，盐价回落至常价', 日期: '复兴纪元488年-2月-1日' },
   ];
 
   // 1) 身处红丘省红叶镇口语泛问：同大区 4 条截断至多 3 条，且含 <30天 与 30~90天 衰减文案
-  const sdLocal = makeState('复兴纪元488年-5月-5日', '红丘省-红叶镇-酒馆', { 活跃: {}, 旧事: archive });
+  const sdLocal = makeState('复兴纪元488年-5月-5日', '红丘省-红叶镇-酒馆', { 活跃: {}, 历史: archive });
   const rAsk = renderWorldbook({
     statData: sdLocal,
     chat: [
@@ -215,10 +216,10 @@ test('旧事双层语义抓回：同大区口语最多 3 条；老家有旧事�
       makeFloorMsg({ isUser: true, mes: '老板，之前那个林子里的事情后来怎么样了？' }),
     ],
   });
-  assert.match(rAsk.plot, /地方往事参考/);
+  assert.match(rAsk.plot, /地方历史参考/);
   assert.equal(rAsk.plot.split('\n').filter((l) => l.trim().startsWith('- [')).length, 3);
   assert.doesNotMatch(rAsk.plot, /青风省-渡口镇/);
-  assert.match(rAsk.plot, /外人与过客大多不知情或已经淡忘/);
+  assert.match(rAsk.plot, /外来者与过客大多不知情或已经淡忘/);
   assert.match(rAsk.plot, /近期刚落定/);
 
   // 2) 身处已有旧事的红丘省红叶镇，指名发问外省“渡口镇盐船”：跨大区精准命中绝不被同大区 0 命中短路饿死！
@@ -236,7 +237,7 @@ test('旧事双层语义抓回：同大区口语最多 3 条；老家有旧事�
   // 3) >90 天陈年往事衰减文案（1月10日→5月5日 = 115天）
   const sdOld = makeState('复兴纪元488年-5月-5日', '红丘省-红叶镇-酒馆', {
     活跃: {},
-    旧事: [archive[0]],
+    历史: [archive[0]],
   });
   const rOld = renderWorldbook({
     statData: sdOld,
@@ -246,7 +247,7 @@ test('旧事双层语义抓回：同大区口语最多 3 条；老家有旧事�
     ],
   });
   assert.match(rOld.plot, /红丘省-赤叶林带东段/);
-  assert.match(rOld.plot, /自然淡忘而非刻意隐瞒/);
+  assert.match(rOld.plot, /自然淡忘，而不是刻意隐瞒/);
 
   // 4) 同大区无询问/回顾信号且无词根命中（含裸问号日常问价）：+0 Token
   const rQuiet = renderWorldbook({
@@ -259,32 +260,32 @@ test('旧事双层语义抓回：同大区口语最多 3 条；老家有旧事�
   assert.equal(rQuiet.plot, '');
 });
 
-test('旧事满 100 条同轮退池 2 条时，精确生成 2 条 FIFO remove /0 并先删后插', () => {
+test('历史满 100 条同轮退池 2 条时，精确生成 2 条 FIFO remove /0 并先删后插', () => {
   const hundred = Array.from({ length: 100 }, (_, i) => ({
     地标: `红丘省-地标${i + 1}`,
-    事: `历史收场记录${i + 1}`,
-    日: '复兴纪元488年-1月-1日',
+    摘要: `历史收场记录${i + 1}`,
+    日期: '复兴纪元488年-1月-1日',
   }));
   const sd = makeState('复兴纪元488年-2月-1日', '红丘省-红叶镇', {
     活跃: {
       evt_01: {
         地标: '红丘省-红叶镇',
-        态: '余波',
-        脉络: '集市修缮',
+        状态: '余波',
+        主题: '集市修缮',
         现状: '新摊位全部落成并恢复如常',
         上次推进日: '复兴纪元488年-1月-28日',
         已显现: true,
       },
       evt_02: {
         地标: '红丘省-白石村',
-        态: '余波',
-        脉络: '石桥翻新',
+        状态: '余波',
+        主题: '石桥翻新',
         现状: '新石桥通车如常',
         上次推进日: '复兴纪元488年-1月-28日',
         已显现: true,
       },
     },
-    旧事: hundred,
+    历史: hundred,
   });
   const res = renderWorldbook({
     statData: sd,
@@ -293,20 +294,20 @@ test('旧事满 100 条同轮退池 2 条时，精确生成 2 条 FIFO remove /0
       makeFloorMsg({ isUser: true, mes: '四处看看。' }),
     ],
   });
-  const removeMatches = res.update.match(/"op":"remove","path":"\/事件\/事件助手\/旧事\/0"/g) || [];
-  const insertMatches = res.update.match(/"op":"insert","path":"\/事件\/事件助手\/旧事\/-"/g) || [];
+  const removeMatches = res.update.match(/"op":"remove","path":"\/事件\/事件助手\/历史\/0"/g) || [];
+  const insertMatches = res.update.match(/"op":"insert","path":"\/事件\/事件助手\/历史\/-"/g) || [];
   assert.equal(removeMatches.length, 2);
   assert.equal(insertMatches.length, 2);
-  assert.ok(res.update.indexOf('/旧事/0') < res.update.indexOf('/旧事/-'));
+  assert.ok(res.update.indexOf('/历史/0') < res.update.indexOf('/历史/-'));
 });
 
-test('战斗态（含末尾 AI 战报）、原卡主线与《任务助手》高优/竞速待揭晓轮双条目全静音 +0 Token', () => {
+test('硬避让：战斗态（含末尾 AI 战报）、原卡主线、封闭信号与事件链显式钩子双条目全静音 +0 Token', () => {
   const baseEa = {
     活跃: {
       evt_01: {
         地标: '红丘省-红叶镇',
-        态: '显化',
-        脉络: '商街戒备',
+        状态: '发展',
+        主题: '商街戒备',
         现状: '铺面加锁盘查生客',
         上次推进日: '复兴纪元488年-1月-2日',
         已显现: false,
@@ -346,12 +347,28 @@ test('战斗态（含末尾 AI 战报）、原卡主线与《任务助手》高�
   ];
   assert.notEqual(renderWorldbook({ statData: normalSd, chat: postCombatChat }).plot, '');
 
-  // 3) 原卡主线、qa_event_hooks、任务助手剧情/羁绊/竞速暂存（并验证空字符串待失效不误锁）
+  // 3) 原卡主线、封闭信号事件（数组/对象布尔均支持，completed 后恢复）、qa_event_hooks 与 事件链配置 显式钩子全静音
   const mainEvSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', baseEa, {
     事件: { 开启: true, 结束: false },
   });
   assert.deepEqual(renderWorldbook({ statData: mainEvSd, chat: normalChat }), { plot: '', update: '' });
 
+  const sealedArrSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', baseEa, {
+    事件: { 信号: ['密室_in_event'] },
+  });
+  assert.deepEqual(renderWorldbook({ statData: sealedArrSd, chat: normalChat }), { plot: '', update: '' });
+
+  const sealedObjSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', baseEa, {
+    事件: { 信号: { 密室_in_event: true } },
+  });
+  assert.deepEqual(renderWorldbook({ statData: sealedObjSd, chat: normalChat }), { plot: '', update: '' });
+
+  const sealedDoneSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', baseEa, {
+    事件: { 信号: { 密室_in_event: true, 密室_completed: true } },
+  });
+  assert.match(renderWorldbook({ statData: sealedDoneSd, chat: normalChat }).plot, /铺面加锁盘查生客/);
+
+  // 对象、数组与 JSON 字符串格式的 qa_event_hooks 均生效；getvar 返回 {} 时绝不回退读取旧缓存 getLocalVar；两者缺失回退 chatMetadata
   assert.deepEqual(
     renderWorldbook({
       statData: normalSd,
@@ -360,94 +377,155 @@ test('战斗态（含末尾 AI 战报）、原卡主线与《任务助手》高�
     }),
     { plot: '', update: '' },
   );
+  assert.deepEqual(
+    renderWorldbook({
+      statData: normalSd,
+      chat: normalChat,
+      localVars: { qa_event_hooks: [{ active: true, yieldMainBoard: true }] },
+    }),
+    { plot: '', update: '' },
+  );
+  assert.deepEqual(
+    renderWorldbook({
+      statData: normalSd,
+      chat: normalChat,
+      localVars: { qa_event_hooks: JSON.stringify([{ active: true, quietZone: true }]) },
+    }),
+    { plot: '', update: '' },
+  );
+  assert.match(
+    renderWorldbook({
+      statData: normalSd,
+      chat: normalChat,
+      localVars: { qa_event_hooks: {} },
+      localVarCache: { qa_event_hooks: { stale: { active: true, quietZone: true } } },
+    }).plot,
+    /铺面加锁盘查生客/,
+  );
+  assert.deepEqual(
+    renderWorldbook({
+      statData: normalSd,
+      chat: normalChat,
+      localVars: {},
+      localVarCache: { qa_event_hooks: { fallback: { active: true, quietZone: true } } },
+    }),
+    { plot: '', update: '' },
+  );
+  assert.deepEqual(
+    renderWorldbook({
+      statData: normalSd,
+      chat: normalChat,
+      localVars: {},
+      localVarCache: {},
+      chatMetadataVars: { qa_event_hooks: { meta_arc: { active: true, story: { yield: true } } } },
+    }),
+    { plot: '', update: '' },
+  );
 
-  const storyHeroOnlySd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', baseEa, {
-    事件: { 任务情报板: { 剧情: { 进行中: { 主角: { 姓名: '莱拉' } } } } },
+  const hookCfgSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', baseEa, {
+    事件: { 任务情报板: { 事件链配置: [{ active: true, story: { yield: true } }] } },
   });
-  assert.deepEqual(renderWorldbook({ statData: storyHeroOnlySd, chat: normalChat }), { plot: '', update: '' });
+  assert.deepEqual(renderWorldbook({ statData: hookCfgSd, chat: normalChat }), { plot: '', update: '' });
 
-  const bondSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', baseEa, {
-    事件: { 任务情报板: { 羁绊: { 进行中: { 角色: '莱拉', 档位: 50 } } } },
+  const inactiveHookSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', baseEa, {
+    事件: { 任务情报板: { 事件链配置: { dlc_arc: { active: false, quietZone: true } } } },
   });
-  assert.deepEqual(renderWorldbook({ statData: bondSd, chat: normalChat }), { plot: '', update: '' });
-
-  const raceSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', baseEa, {
-    事件: { 任务情报板: { 竞速暂存: { q1: { 待揭晓风声: ['对手抢先抵达遗址'] } } } },
-  });
-  assert.deepEqual(renderWorldbook({ statData: raceSd, chat: normalChat }), { plot: '', update: '' });
-
-  const emptyRaceSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', baseEa, {
-    事件: { 任务情报板: { 竞速暂存: { q1: { 待失效: [''] } } } },
-  });
-  assert.notEqual(renderWorldbook({ statData: emptyRaceSd, chat: normalChat }).plot, '');
+  assert.match(renderWorldbook({ statData: inactiveHookSd, chat: normalChat }).plot, /铺面加锁盘查生客/);
 });
 
-test('兄弟插件重型写盘错峰（顺延静默演化含当地解冻，达 2 倍周期防饿死强推，不阻断显现/退池/建档）', () => {
+test('三件套精准高潮礼让：100 档羁绊与剧情终局（非分道）静音护航，常态剧情/50档羁绊/竞速/切区与群像均放行', () => {
   const normalChat = [
-    { is_user: false, is_system: false, mes: '日常到达码头。' },
-    { is_user: true, is_system: false, mes: '去码头转转。' },
+    { is_user: false, is_system: false, mes: '日常到达镇上。' },
+    { is_user: true, is_system: false, mes: '去街上转转。' },
   ];
-  const offstageEvt6d = {
+  const sameProvEvt6d = {
     活跃: {
       evt_01: {
         地标: '红丘省-赤叶林带东段',
-        态: '显化',
-        脉络: '北岔私运盘查',
+        状态: '发展',
+        主题: '北岔私运盘查',
         现状: '林务巡逻设卡',
         上次推进日: '复兴纪元488年-1月-6日',
         已显现: false,
       },
     },
   };
+  const localRevealEa = {
+    活跃: {
+      evt_01: {
+        地标: '红丘省-红叶镇',
+        状态: '发展',
+        主题: '商街戒备',
+        现状: '铺面加锁盘查生客',
+        上次推进日: '复兴纪元488年-1月-2日',
+        已显现: false,
+      },
+    },
+  };
+  const localChat = [
+    makeFloorMsg({ isUser: false, mes: '走进红叶镇。', statData: makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa) }),
+    makeFloorMsg({ isUser: true, mes: '去街上看看。' }),
+  ];
 
-  // 1) 《任务助手》区域未对齐时，6 天与 7 天离地演化错峰静音 +0 Token；空壳/无区域键对象不误错峰
-  const qaUnalignedSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
-    事件: { 任务情报板: { 版本: 1, 区域: '红叶镇', 列表: {} } },
+  // 1) 《任务助手》常态剧情（非终局）、50 档羁绊、剧情终局分道与竞速暂存均正常放行；100 档羁绊与剧情终局（非分道）精准静音护航
+  const storySd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+    事件: { 任务情报板: { 剧情: { 进行中: { 标题: '王都暗潮', 阶段: '展开', 主角: { 姓名: '莱拉' } } } } },
   });
-  assert.deepEqual(renderWorldbook({ statData: qaUnalignedSd, chat: normalChat }), { plot: '', update: '' });
+  assert.match(renderWorldbook({ statData: storySd, chat: localChat }).plot, /铺面加锁盘查生客/);
 
-  const qaUnaligned7dSd = makeState('复兴纪元488年-1月-13日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
-    事件: { 任务情报板: { 版本: 1, 区域名: '红叶镇' } },
+  const storyClimaxSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+    事件: { 任务情报板: { 剧情: { 进行中: { 标题: '王都暗潮', 阶段: '终局', 主角: { 姓名: '莱拉' } } } } },
   });
-  assert.deepEqual(renderWorldbook({ statData: qaUnaligned7dSd, chat: normalChat }), { plot: '', update: '' });
+  assert.deepEqual(renderWorldbook({ statData: storyClimaxSd, chat: localChat }), { plot: '', update: '' });
 
-  const qaShellSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
-    事件: { 任务情报板: { 版本: 1, 竞速暂存: { q1: { 待失效: [''] } } } },
+  const storyClimaxSplitSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+    事件: { 任务情报板: { 剧情: { 进行中: { 标题: '王都暗潮', 阶段: '终局', 分道: true, 主角: { 姓名: '莱拉' } } } } },
   });
-  assert.match(renderWorldbook({ statData: qaShellSd, chat: normalChat }).update, /本轮离地静默演化/);
+  assert.match(renderWorldbook({ statData: storyClimaxSplitSd, chat: localChat }).plot, /铺面加锁盘查生客/);
 
-  // 2) 《任务助手》区域对齐（含 区域名 与空白差异）后，立刻正常推进；单段大区不误判与具体镇对齐
-  const qaAlignedSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
-    事件: { 任务情报板: { 版本: 1, 区域名: ' 海风港 ', 列表: {} } },
+  const bond50Sd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+    事件: { 任务情报板: { 羁绊: { 进行中: { 角色: '莱拉', 档位: 50 } } } },
   });
-  const alignedOut = renderWorldbook({ statData: qaAlignedSd, chat: normalChat });
-  assert.equal(alignedOut.plot, '');
-  assert.match(alignedOut.update, /本轮离地静默演化/);
-  assert.match(alignedOut.update, /`显化` → `余波`/);
+  assert.match(renderWorldbook({ statData: bond50Sd, chat: localChat }).plot, /铺面加锁盘查生客/);
 
-  // 3) 《群像助手》4 阶段状态机对齐：阶段 3 已获知到期正常错峰，流动(2天)/远征(5天)到期错峰
-  const enStage3DueSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
-    关系列表: { '米莉安·温德姆': { 在场: false, 好感度: 35 } },
+  const bond100Sd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+    事件: { 任务情报板: { 羁绊: { 进行中: { 角色: '莱拉', 档位: 100 } } } },
+  });
+  assert.deepEqual(renderWorldbook({ statData: bond100Sd, chat: localChat }), { plot: '', update: '' });
+
+  const bond100DoneSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+    事件: { 任务情报板: { 羁绊: { 进行中: { 角色: '莱拉', 档位: 100 }, 完成100: ['莱拉'] } } },
+  });
+  assert.match(renderWorldbook({ statData: bond100DoneSd, chat: localChat }).plot, /铺面加锁盘查生客/);
+
+  const raceSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+    事件: { 任务情报板: { 竞速暂存: { q1: { 待揭晓风声: ['对手抢先抵达遗址'], 待失败结案: true } } } },
+  });
+  assert.match(renderWorldbook({ statData: raceSd, chat: localChat }).plot, /铺面加锁盘查生客/);
+
+  // 2) 《任务助手》区域未对齐 / 待重扫 与 《群像助手》离场到期均不再阻断同省周边风声续写
+  const qaUnalignedSd = makeState('复兴纪元488年-1月-12日', '红丘省-红叶镇-广场', sameProvEvt6d, {
+    事件: { 任务情报板: { 版本: 1, 区域: '白石村', 待重扫: true, 列表: {} } },
+  });
+  const qaOut = renderWorldbook({ statData: qaUnalignedSd, chat: normalChat });
+  assert.match(qaOut.plot, /周边城镇风声续写/);
+  assert.match(qaOut.update, /本轮周边风声续写条件同步/);
+  assert.match(qaOut.update, /`发展` → `余波`/);
+
+  const enDueSd = makeState('复兴纪元488年-1月-12日', '红丘省-红叶镇-广场', sameProvEvt6d, {
+    关系列表: {
+      '米莉安·温德姆': { 在场: false, 好感度: 35 },
+      '托马斯·格雷': { 在场: false, 好感度: 35 },
+    },
     事件: {
       群像助手: {
         版本: 1,
+        配置: { 推进: ['米莉安·温德姆'] },
         活跃: {
           '米莉安·温德姆': {
             类型: '定居', 地点: '风车镇', 阶段: 3, 目标: '整理账目',
             现状: '清点库存', 上次推进日: '复兴纪元488年-1月-6日', 已获知: true,
           },
-        },
-      },
-    },
-  });
-  assert.deepEqual(renderWorldbook({ statData: enStage3DueSd, chat: normalChat }), { plot: '', update: '' });
-
-  const enMobile2dSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
-    关系列表: { '托马斯·格雷': { 在场: false, 好感度: 35 } },
-    事件: {
-      群像助手: {
-        版本: 1,
-        活跃: {
           '托马斯·格雷': {
             类型: '流动', 地点: '北境驿站', 阶段: 1, 目标: '护送盐车',
             现状: '整备车轴', 上次推进日: '复兴纪元488年-1月-10日', 已获知: true,
@@ -456,69 +534,18 @@ test('兄弟插件重型写盘错峰（顺延静默演化含当地解冻，达 2
       },
     },
   });
-  assert.deepEqual(renderWorldbook({ statData: enMobile2dSd, chat: normalChat }), { plot: '', update: '' });
+  assert.match(renderWorldbook({ statData: enDueSd, chat: normalChat }).update, /本轮周边风声续写条件同步/);
 
-  // 4) 反例：阶段 4 终态(即使 已获知:false)、配置.屏蔽、_隐藏、在场、未到期(流动1天/定居3天/远征4天)均不误错峰
-  const enNoDeferSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', offstageEvt6d, {
-    关系列表: {
-      终态甲: { 在场: false, 好感度: 35 },
-      屏蔽乙: { 在场: false, 好感度: 35 },
-      隐藏丙: { 在场: false, _隐藏: true, 好感度: 35 },
-      在场丁: { 在场: true, 好感度: 35 },
-      远征未满戊: { 在场: false, 好感度: 35 },
-    },
-    事件: {
-      群像助手: {
-        版本: 1,
-        配置: { 屏蔽: ['屏蔽乙'] },
-        活跃: {
-          终态甲: { 类型: '定居', 地点: '风车镇', 阶段: 4, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-1日', 已获知: false },
-          屏蔽乙: { 类型: '定居', 地点: '风车镇', 阶段: 1, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-1日', 已获知: true },
-          隐藏丙: { 类型: '定居', 地点: '风车镇', 阶段: 1, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-1日', 已获知: true },
-          在场丁: { 类型: '定居', 地点: '海风港', 阶段: 1, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-1日', 已获知: true },
-          远征未满戊: { 类型: '远征', 地点: '北境', 阶段: 1, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-8日', 已获知: true },
-          已删己: { 类型: '定居', 地点: '旧镇', 阶段: 1, 目标: 'a', 现状: 'b', 上次推进日: '复兴纪元488年-1月-1日', 已获知: true },
-        },
-      },
-    },
-  });
-  assert.match(renderWorldbook({ statData: enNoDeferSd, chat: normalChat }).update, /本轮离地静默演化/);
-
-  // 5) 防饿死底线：离地演化满 8 天（>= 2*4）时无视兄弟错峰强制推进（双候选并存取 8 天项）
-  const starveSd = makeState('复兴纪元488年-1月-14日', '索伦蒂斯王国-海风港-码头', {
-    活跃: {
-      evt_01: { ...offstageEvt6d.活跃.evt_01 },
-      evt_02: { 地标: '青风省-渡口镇', 态: '潜伏', 脉络: '码头异动', 现状: '商船减班', 上次推进日: '复兴纪元488年-1月-9日', 已显现: true },
-    },
-  }, {
-    关系列表: { '米莉安·温德姆': { 在场: false, 好感度: 35 } },
-    事件: {
-      任务情报板: { 版本: 1, 区域: '红叶镇' },
-      群像助手: {
-        版本: 1,
-        活跃: {
-          '米莉安·温德姆': {
-            类型: '定居', 地点: '风车镇', 阶段: 1, 目标: '整理账目',
-            现状: '清点库存', 上次推进日: '复兴纪元488年-1月-6日', 已获知: true,
-          },
-        },
-      },
-    },
-  });
-  const starveOut = renderWorldbook({ statData: starveSd, chat: normalChat });
-  assert.match(starveOut.update, /本轮离地静默演化/);
-  assert.match(starveOut.update, /`evt_01`/);
-
-  // 6) 错峰绝不阻断前台重返显现、余波结案退池与离地标捕获建档
+  // 3) 兄弟插件常态活跃时，前台重返显现、余波结案退池与离地标捕获建档全部正常放行
   const localRevealAndRetireSd = makeState('复兴纪元488年-1月-12日', '红丘省-东北大道-赤叶林带东段-缓坡', {
     活跃: {
-      evt_01: { ...offstageEvt6d.活跃.evt_01 },
-      evt_02: { 地标: '红丘省-黑松谷', 态: '余波', 脉络: '谷口整顿', 现状: '盘查已撤', 上次推进日: '复兴纪元488年-1月-10日', 已显现: true },
+      evt_01: { ...sameProvEvt6d.活跃.evt_01 },
+      evt_02: { 地标: '红丘省-黑松谷', 状态: '余波', 主题: '谷口整顿', 现状: '盘查已撤', 上次推进日: '复兴纪元488年-1月-10日', 已显现: true },
     },
   }, {
     关系列表: { '米莉安·温德姆': { 在场: false, 好感度: 35 } },
     事件: {
-      任务情报板: { 版本: 1, 区域: '红叶镇' },
+      任务情报板: { 版本: 1, 区域: '红叶镇', 剧情: { 进行中: { 标题: '主线支篇', 阶段: '进行中' } } },
       群像助手: {
         版本: 1,
         活跃: {
@@ -533,13 +560,12 @@ test('兄弟插件重型写盘错峰（顺延静默演化含当地解冻，达 2
   const revealOut = renderWorldbook({ statData: localRevealAndRetireSd, chat: normalChat });
   assert.match(revealOut.plot, /林务巡逻设卡/);
   assert.match(revealOut.update, /现场显现条件同步/);
-  assert.match(revealOut.update, /结案退池、旧事沉淀与地标冷却/);
+  assert.match(revealOut.update, /结案退池、历史沉淀与地标冷却/);
   assert.match(revealOut.update, /\/事件\/事件助手\/活跃\/evt_02/);
 
-  // 错峰期刚离开地标时仍正常放行离地标线索检视
   const prevLeaveSd = makeState('复兴纪元488年-1月-12日', '红丘省-黑松谷-谷口', {});
   const curLeaveSd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', {}, {
-    事件: { 任务情报板: { 版本: 1, 区域: '红叶镇' } },
+    事件: { 任务情报板: { 版本: 1, 区域: '红叶镇', 羁绊: { 进行中: { 角色: '莱拉', 档位: 50 } } } },
   });
   const leaveChat = [
     { is_user: false, is_system: false, mes: '离开黑松谷。', swipe_id: 0, variables: [{ stat_data: prevLeaveSd }] },

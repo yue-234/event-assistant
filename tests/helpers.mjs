@@ -36,6 +36,8 @@ export function renderWorldbook({
   statData = {},
   chat = [],
   localVars = {},
+  localVarCache = null,
+  chatMetadataVars = null,
   generateType = 'normal',
 } = {}) {
   const { plot, update } = getCompiledTemplates();
@@ -53,11 +55,15 @@ export function renderWorldbook({
     return opts?.defaults ?? null;
   };
 
+  const cachedLocal = localVarCache ?? localVars;
   const ctx = {
     generateType,
     SillyTavern: {
       chat,
-      getContext: () => ({ chat }),
+      getContext: () => ({
+        chat,
+        ...(chatMetadataVars ? { chatMetadata: { variables: chatMetadataVars } } : {}),
+      }),
     },
     getvar(key, opts = {}) {
       if (opts && opts.scope === 'local') {
@@ -75,8 +81,8 @@ export function renderWorldbook({
       return resolveMsgVar(key, opts);
     },
     getLocalVar(key, opts = {}) {
-      return Object.prototype.hasOwnProperty.call(localVars, key)
-        ? localVars[key]
+      return Object.prototype.hasOwnProperty.call(cachedLocal, key)
+        ? cachedLocal[key]
         : (opts?.defaults ?? null);
     },
   };

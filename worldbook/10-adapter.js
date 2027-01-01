@@ -7,15 +7,17 @@ const _fmtPatch = (obj) => JSON.stringify(obj);
 const _clip = (raw, maxLen) => {
   const s = _txt(raw).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
   if (!s) return '';
-  return s.length > maxLen ? `${s.slice(0, maxLen)}…` : s;
+  const chars = Array.from(s);
+  return chars.length > maxLen ? `${chars.slice(0, maxLen).join('')}…` : s;
 };
 const _clipHeadTail = (raw, maxLen) => {
   const s = _txt(raw).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
   if (!s) return '';
-  if (s.length <= maxLen) return s;
+  const chars = Array.from(s);
+  if (chars.length <= maxLen) return s;
   const headLen = Math.max(20, Math.floor(maxLen * 0.4));
   const tailLen = Math.max(20, maxLen - headLen - 1);
-  return `${s.slice(0, headLen)}…${s.slice(-tailLen)}`;
+  return `${chars.slice(0, headLen).join('')}…${chars.slice(-tailLen).join('')}`;
 };
 
 // 历法纯函数（严格对齐《命定之诗》原卡历法：每年 12 个月、每月固定 30 天；_normalizeDay 与 _parseEraYmd 统一校验口径）
@@ -107,13 +109,6 @@ const _chatList = (() => {
   }
 })();
 const _nonSysMsgs = _chatList.filter((m) => m && !m.is_system);
-
-// 免疫 is_system 隐藏楼层的真实玩家轮次计数（排除被隐藏的纯系统摘要指令楼？保留真实用户楼计数以免疫滚动隐藏）
-let _totalUserTurns = 0;
-for (let i = 0; i < _chatList.length; i += 1) {
-  const m = _chatList[i];
-  if (m && m.is_user === true) _totalUserTurns += 1;
-}
 
 // 零存储读取指定楼层的 stat_data 快照（复用原卡 mvu变量修改日志.ejs 方案）
 const _readFloorState = (id) => {
@@ -269,7 +264,7 @@ const _extractPublicSnippet = (raw, maxLen, headTail = false) => {
   return headTail ? _clipHeadTail(cleaned, maxLen) : _clip(cleaned, maxLen);
 };
 
-// 严格跳过 is_system 隐藏用户楼；非 replace 的空发 AI 连推轮不复用旧用户话（防重复触发旧事与被动同步）
+// 严格跳过 is_system 隐藏用户楼；非 replace 的空发 AI 连推轮不复用旧用户话（防重复触发历史召回与被动同步）
 let _lastUserIdx = -1;
 for (let i = _chatList.length - 1; i >= 0; i -= 1) {
   if (_chatList[i] && _chatList[i].is_user === true && !_chatList[i].is_system) {
@@ -594,7 +589,13 @@ const _prevDay = (_prevDayRaw && (!_currentDay || (_diffDays(_prevDayRaw, _curre
 
 const _currentLocInfo = _parsePlace(_worldLoc);
 const _prevLocInfo = _parsePlace(_pairPrevLoc);
-const _justLeftLandmark = !!(
+const _stripParenGeo = (raw) => _normalizeGeoText(_txt(raw).replace(/[（(][^（）()]*[）)]/g, ''));
+const _rawLocChanged = !!(
+  _prevLocInfo.normLandmark
+  && _currentLocInfo.normLandmark
+  && _stripParenGeo(_pairPrevLoc) !== _stripParenGeo(_worldLoc)
+);
+const _justLeftCity = !!(
   !_isContinueGen
   && !_isBlockedGenType
   && _isUserTriggeredTurn
@@ -605,78 +606,70 @@ const _justLeftLandmark = !!(
   && !_currentLocInfo.isQuietSpace
   && !_isSameLandmark(_prevLocInfo, _currentLocInfo)
 );
+const _justLeftSubSpot = !!(
+  !_isContinueGen
+  && !_isBlockedGenType
+  && _isUserTriggeredTurn
+  && _prevLocInfo.normLandmark
+  && !_prevLocInfo.isRegionOnly
+  && !_prevLocInfo.isQuietSpace
+  && _currentLocInfo.normLandmark
+  && !_currentLocInfo.isRegionOnly
+  && !_currentLocInfo.isQuietSpace
+  && _isSameLandmark(_prevLocInfo, _currentLocInfo)
+  && _rawLocChanged
+);
+const _justLeftLandmark = _justLeftCity || _justLeftSubSpot;
+// 仅对无歧义纯私密起居/谈心房间软延后外部事件显现/续写（绝不含书房/地窖/地下室/阁楼/马车等探案潜行场景；排除“汤池镇”等聚落/行政名防误杀）
+const _privateLivingRoomRe = /客房|卧室|寝室|卧房|浴室|浴池|汤池|床榻|睡房|包厢|雅间/;
+const _privateRoomExcludeAdminRe = /(?:省|州|郡|领|国|城|镇|村|乡|县|港|市|街|路|道|区|广场|驿站|门外|走廊|大厅|大堂)$|原客房/;
+const _inPrivateLivingRoom = (() => {
+  if (!_worldLoc) return false;
+  const tailSeg = _txt(_worldLoc).split(/[-－—>＞/／,，、;；\n]+/).map((s) => s.trim()).filter(Boolean).pop() || '';
+  if (!tailSeg) return false;
+  const baseTail = tailSeg.replace(/[（(][^（）()]*[）)]/g, '').trim();
+  if (baseTail && _privateLivingRoomRe.test(baseTail) && !_privateRoomExcludeAdminRe.test(baseTail)) return true;
+  const parenMatches = tailSeg.match(/[（(]([^（）()]+)[）)]/g) || [];
+  for (const pm of parenMatches) {
+    const inner = pm.slice(1, -1).trim();
+    if (inner && _privateLivingRoomRe.test(inner) && !_privateRoomExcludeAdminRe.test(inner)) return true;
+  }
+  return false;
+})();
 
 // 同地标原地单轮日历跳天数（用于捕捉“同城惹完事原地睡几天”场景）
 const _sameLocJumpDays = (
-  !_justLeftLandmark
+  !_justLeftCity
   && _prevDay
   && _currentDay
   && _prevLocInfo.normLandmark
   && _isSameLandmark(_prevLocInfo, _currentLocInfo)
 ) ? (_diffDays(_prevDay, _currentDay) ?? 0) : 0;
 
-// 本城连续驻留玩家轮数（消除刚进城即误命中全局 % 5 的错拍，同时兼容长住 200 楼）
-const _stayTurns = (() => {
-  if (!_currentLocInfo.normLandmark || _currentLocInfo.isRegionOnly || _currentLocInfo.isQuietSpace) return 0;
-  let end = _chatList.length - 1;
-  if (_isReplaceLastAiGen) {
-    let skipScan = 0;
-    for (let id = end; id >= 0 && skipScan < _cfg.floorScanLimit; id -= 1) {
-      const m = _chatList[id];
-      if (!m || m.is_system) continue;
-      skipScan += 1;
-      if (!m.is_user) {
-        end = id - 1;
-        break;
-      }
-    }
-  }
-  let userTurnsInTown = 0;
-  let pendingUsers = 0;
-  let hitCrossBoundary = false;
-  let inspectedFloors = 0;
-  const maxInspect = _cfg.floorScanLimit * 3;
-  for (let id = end; id >= 0 && inspectedFloors < maxInspect; id -= 1) {
-    const m = _chatList[id];
-    if (!m) continue;
-    inspectedFloors += 1;
-    const st = _readFloorState(id);
-    if (st) {
-      const loc = _txt(_obj(st['世界'])['地点']).trim();
-      if (loc && !_isSameLandmark(_parsePlace(loc), _currentLocInfo)) {
-        hitCrossBoundary = true;
-        break;
-      }
-      userTurnsInTown += pendingUsers;
-      pendingUsers = 0;
-    }
-    if (m.is_user === true) pendingUsers += 1;
-  }
-  if (!hitCrossBoundary) userTurnsInTown += pendingUsers;
-  return hitCrossBoundary ? userTurnsInTown : Math.max(userTurnsInTown, _totalUserTurns);
-})();
-
-// 仅在跨地标当轮提取离开前与离城过渡公开摘录（首尾截断防开场白切丢伏笔；兼容隐藏系统楼与过渡行动楼）
+// 仅在跨城离地标当轮提取结构化公开摘录（同城子地点离场紧邻前两楼已在聊天记录中，不再末尾重复灌入原文诱发正文重播）
 const _prevLocSnippet = (() => {
-  if (!_justLeftLandmark || _floorPair.prevId < 0) return '';
+  if (!_justLeftCity || _floorPair.prevId < 0) return '';
   const prevMsg = _chatList[_floorPair.prevId];
   let aiPart = '';
   let userPart = '';
   if (prevMsg && prevMsg.is_user) {
-    userPart = !prevMsg.is_system ? _extractPublicSnippet(prevMsg.mes, 70) : '';
+    userPart = !prevMsg.is_system ? _extractPublicSnippet(prevMsg.mes, 100) : '';
     for (let id = _floorPair.prevId - 1; id >= Math.max(0, _floorPair.prevId - 6); id -= 1) {
       if (_isAssistantMsg(_chatList[id])) {
-        aiPart = _extractPublicSnippet(_chatList[id].mes, 110, true);
+        aiPart = _extractPublicSnippet(_chatList[id].mes, 220, true);
         break;
       }
     }
   } else {
-    aiPart = prevMsg && !prevMsg.is_system ? _extractPublicSnippet(prevMsg.mes, 110, true) : '';
-    for (let id = _floorPair.prevId + 1; id < _chatList.length; id += 1) {
+    aiPart = prevMsg && !prevMsg.is_system ? _extractPublicSnippet(prevMsg.mes, 220, true) : '';
+    const scanEnd = _floorPair.currentId > _floorPair.prevId ? _floorPair.currentId : _chatList.length;
+    for (let id = _floorPair.prevId + 1; id < scanEnd && id <= _floorPair.prevId + 4; id += 1) {
       const m = _chatList[id];
       if (!m || m.is_system) continue;
-      if (m.is_user) userPart = _extractPublicSnippet(m.mes, 70);
-      break;
+      if (m.is_user) {
+        userPart = _extractPublicSnippet(m.mes, 100);
+        break;
+      }
     }
   }
   let transPart = '';
@@ -685,10 +678,45 @@ const _prevLocSnippet = (() => {
     && _floorPair.currentId !== _floorPair.prevId
     && _isAssistantMsg(_chatList[_floorPair.currentId])
   ) {
-    transPart = _extractPublicSnippet(_chatList[_floorPair.currentId].mes, 110, true);
+    transPart = _extractPublicSnippet(_chatList[_floorPair.currentId].mes, 100, true);
   }
-  const chunks = [aiPart, userPart, transPart].filter(Boolean);
-  return _clip(chunks.join(' / '), 260);
+  const chunks = [];
+  if (aiPart) chunks.push(`[离开前] ${aiPart}`);
+  if (userPart) chunks.push(`[<user>动向] ${userPart}`);
+  if (transPart) chunks.push(`[移动后] ${transPart}`);
+  return chunks.join(' / ');
+})();
+
+// 同城同日并案专用极简 1 行锚点（100+60 字），防止 12 万字重型上下文下遗忘刚离开的升级现场，绝不向普通同城离场倒灌长摘录
+const _mergeSnippet = (() => {
+  if (!_justLeftSubSpot || _floorPair.prevId < 0) return '';
+  const prevMsg = _chatList[_floorPair.prevId];
+  let aiPart = '';
+  let userPart = '';
+  if (prevMsg && prevMsg.is_user) {
+    userPart = !prevMsg.is_system ? _extractPublicSnippet(prevMsg.mes, 60) : '';
+    for (let id = _floorPair.prevId - 1; id >= Math.max(0, _floorPair.prevId - 6); id -= 1) {
+      if (_isAssistantMsg(_chatList[id])) {
+        aiPart = _extractPublicSnippet(_chatList[id].mes, 100, true);
+        break;
+      }
+    }
+  } else {
+    aiPart = prevMsg && !prevMsg.is_system ? _extractPublicSnippet(prevMsg.mes, 100, true) : '';
+    const scanEnd = _floorPair.currentId > _floorPair.prevId ? _floorPair.currentId : _chatList.length;
+    for (let id = _floorPair.prevId + 1; id < scanEnd && id <= _floorPair.prevId + 4; id += 1) {
+      const m = _chatList[id];
+      if (!m || m.is_system) continue;
+      if (m.is_user) {
+        userPart = _extractPublicSnippet(m.mes, 60);
+        break;
+      }
+    }
+  }
+  const chunks = [];
+  if (aiPart) chunks.push(`[离开前] ${aiPart}`);
+  if (userPart) chunks.push(`[<user>动向] ${userPart}`);
+  return chunks.join(' / ');
 })();
 
 const _evRoot = _obj(_sd['事件']);

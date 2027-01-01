@@ -1,12 +1,20 @@
 <%_ if (_hasPlotOutput) { _%><区域动态>
+<%_ if (_localEvolveItem) { _%>
+  当地动态续写（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，只写结果不直接交代原因，作为主线之外的局部环境变化自然呈现该地标约<%- _localEvolveItem.effDays %>天前情形发酵后的新变化与当地机构或居民的自主应对及相应代价<% if (_localEvolveItem.isClosing) { %>，并按真实流逝天数直接呈现收场结果与留下的新常态<% } %>；正文占比控制在 2~4 句内，只写 1 处具体感官细节或旁人简短闲谈，不通过同一角色集中复述多条背景，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
+    - [<%- _localEvolveItem.landmark %>｜前期情形] <%- _localEvolveItem.status || _localEvolveItem.arc %><% if (_localEvolveItem.trend) { %>（后续趋势：<%- _localEvolveItem.trend %>）<% } %>
+<%_ } _%>
 <%_ if (_localRevealList.length) { _%>
-  当地既成变化（以果代因：以下是该地标已经发生的客观变化，仅折射为痕迹、通行状况、物价波动、局部氛围或旁人闲谈，作为背景自然带过，不要直接照念状态原文，也不主动拦截或强行引导 <user> 介入；如果当前场景紧急，可以暂缓呈现）：
+  当地已有变化（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，只写结果不直接交代原因，自然呈现以下局部客观变化；正文占比控制在 2~4 句内，只写 1 处具体感官细节或旁人简短闲谈，不通过同一角色集中复述多条背景，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
 <%_ _localRevealList.forEach((e) => { _%>
     - [<%- e.landmark %>] <%- e.status || e.arc %>
 <%_ }); _%>
 <%_ } _%>
+<%_ if (_regionEvolveItem) { _%>
+  周边城镇风声续写（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，通过商旅、过客或旁人的简短闲谈自然提及同区域另一处地标约<%- _regionEvolveItem.effDays %>天前情形发酵后的新变化与当地应对举措<% if (_regionEvolveItem.isClosing) { %>，并按真实流逝天数自然呈现收场结果与留下的新常态<% } %>；正文占比控制在 2~4 句内，严禁写成当下亲眼目睹的现场画面，不通过同一角色集中复述多条背景，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
+    - [<%- _regionEvolveItem.landmark %>｜前期情形] <%- _regionEvolveItem.status || _regionEvolveItem.arc %><% if (_regionEvolveItem.trend) { %>（后续趋势：<%- _regionEvolveItem.trend %>）<% } %>
+<%_ } _%>
 <%_ if (_matchedArchiveList.length) { _%>
-  地方往事参考（仅当 <user> 本轮确实在追问或涉及对应往事时，按时间衰减后的知情范围自然回应；如果 <user> 询问无关日常事务，直接忽略，不要主动提及，也不要写成仍在进行的临时措施或当下热点）：
+  地方历史参考（仅当 <user> 本轮确实在追问或涉及对应历史时，按时间衰减后的知情范围自然回应；如果 <user> 询问无关事务，直接忽略，不要主动提及，也不要写成仍在进行的临时措施或当下焦点）：
 <%_ _matchedArchiveList.forEach((a) => { _%>
     - [<%- a.landmark %><% if (a.elapsedDays !== null && a.elapsedDays >= 0) { %>｜已过约<%- a.elapsedDays %>天<% } %>｜<%- a.decayHint %>] <%- a.summary %>
 <%_ }); _%>

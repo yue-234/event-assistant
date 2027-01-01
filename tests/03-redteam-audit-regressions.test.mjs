@@ -28,7 +28,7 @@ test('原卡真实多级地理路径：主城 6 层路径不切碎、含子点�
     ],
   };
 
-  // 1) 主城 6 层换街区/换店铺绝不误判离地标
+  // 1) 主城 6 层换街区/换店铺触发离场分岔线索检视，但建档地标严格锁定艾瑟嘉德，绝不切碎成街区或店铺名
   const sA = makeSd('复兴纪元488年-1月-2日', '阿斯塔利亚大陆东部-奥古斯提姆帝国-艾瑟尼亚省-艾瑟嘉德-上城区-白鸽酒馆');
   const sB = makeSd('复兴纪元488年-1月-2日', '阿斯塔利亚大陆东部-奥古斯提姆帝国-艾瑟尼亚省-艾瑟嘉德-铁匠街-红砧铁匠铺');
   const sameCityRes = renderWorldbook({
@@ -41,7 +41,9 @@ test('原卡真实多级地理路径：主城 6 层路径不切碎、含子点�
       makeFloorMsg({ isUser: true, mes: '挑把匕首。' }),
     ],
   });
-  assert.deepEqual(sameCityRes, { plot: '', update: '' });
+  assert.equal(sameCityRes.plot, '');
+  assert.match(sameCityRes.update, /离场分岔线索检视/);
+  assert.match(sameCityRes.update, /"地标":"艾瑟尼亚省-艾瑟嘉德"/);
 
   // 2) 含子节点的白石镇与无父级独立城邦自由港不瘫痪（离开白石镇去艾瑟嘉德正常捕获 艾瑟尼亚省-白石镇）
   const sWs = makeSd('复兴纪元488年-1月-2日', '奥古斯提姆帝国-艾瑟尼亚省-白石镇');
@@ -86,10 +88,10 @@ test('原卡真实多级地理路径：主城 6 层路径不切碎、含子点�
     assert.deepEqual(leaveQuiet, { plot: '', update: '' });
   }
 
-  // 4) 无图谱：2 段 红叶镇-酒馆 -> 红叶镇-铁匠铺、带括号 风车镇（酒馆）-> 风车镇、3 段 帝国-红丘省-北境驿站
+  // 4) 无图谱：2 段 红叶镇-酒馆 -> 红叶镇-铁匠铺触发同城离场分岔并锁定红叶镇；带括号 风车镇（酒馆）-> 风车镇 保持 +0 Token；3 段 帝国-红丘省-北境驿站
   const sNoGeo1 = makeSd('复兴纪元488年-1月-2日', '红叶镇-酒馆');
   const sNoGeo2 = makeSd('复兴纪元488年-1月-2日', '红叶镇-铁匠铺');
-  assert.deepEqual(renderWorldbook({
+  const noGeoSubRes = renderWorldbook({
     statData: sNoGeo2,
     chat: [
       makeFloorMsg({ isUser: false, mes: '酒馆。', statData: sNoGeo1 }),
@@ -97,7 +99,10 @@ test('原卡真实多级地理路径：主城 6 层路径不切碎、含子点�
       makeFloorMsg({ isUser: false, mes: '铁匠铺。', statData: sNoGeo2 }),
       makeFloorMsg({ isUser: true, mes: '看看。' }),
     ],
-  }), { plot: '', update: '' });
+  });
+  assert.equal(noGeoSubRes.plot, '');
+  assert.match(noGeoSubRes.update, /离场分岔线索检视/);
+  assert.match(noGeoSubRes.update, /"地标":"红叶镇"/);
 
   const sParen1 = makeSd('复兴纪元488年-1月-2日', '红丘省-风车镇（酒馆二楼）');
   const sParen2 = makeSd('复兴纪元488年-1月-2日', '红丘省-风车镇');
@@ -163,27 +168,28 @@ test('红队楼层与生成类型边界：无快照 AI 楼不重放旧离城、�
   assert.match(hiddenLeaveRes.update, /离地标线索检视.*红丘省-白石村/);
 });
 
-test('红队模型写歪字段自愈与防死循环：潜伏写 false 不反刍、态近义词不回退、类自创词归类去重、坏日期自愈与非法冷却清理', () => {
-  // 1) 潜伏写已显现:false 在当地绝不反刍剧透；且允许正常当地解冻
-  const lurkFalseSd = makeSd('复兴纪元488年-1月-5日', '红丘省-红叶镇', {
+test('红队模型写歪字段自愈与防死循环：萌芽写 false 不反刍、状态近义词不回退、类别自创词归类去重、坏日期自愈与非法冷却清理', () => {
+  // 1) 萌芽写已显现:false 在当地满周期直接走当轮当地续写，绝不反刍未发酵的萌芽原文
+  const lurkFalseSd = makeSd('复兴纪元488年-1月-4日', '红丘省-红叶镇', {
     活跃: {
-      evt_01: { 地标: '红丘省-红叶镇', 类: '治安', 节拍: '急', 态: '潜伏', 脉络: '失窃', 现状: '尚无人察觉', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
+      evt_01: { 地标: '红丘省-红叶镇', 类别: '治安', 节奏: '快', 状态: '萌芽', 主题: '失窃', 现状: '尚无人察觉', 上次推进日: '复兴纪元488年-1月-1日', 已显现: false },
     },
   });
   const lurkRes = renderWorldbook({
     statData: lurkFalseSd,
     chat: [makeFloorMsg({ isUser: false, mes: '城内日常。', statData: lurkFalseSd }), makeFloorMsg({ isUser: true, mes: '散步。' })],
   });
-  assert.equal(lurkRes.plot, '');
-  assert.match(lurkRes.update, /本轮当地静默演化[\s\S]*`潜伏` → `显化`/);
+  assert.match(lurkRes.plot, /当地动态续写/);
+  assert.doesNotMatch(lurkRes.plot, /当地已有变化/);
+  assert.match(lurkRes.update, /本轮当地续写条件同步[\s\S]*`萌芽` → `发展`/);
 
-  // 2) 态写近义词 "收尾" 不回退潜伏（视为余波直接退池）；类写自创词 "犯罪" 归入 治安 并触发同城同类去重；非法月日冷却被清理
+  // 2) 状态写近义词 "收尾" 不回退萌芽（视为余波直接退池）；类别写自创词 "犯罪" 归入 治安 并触发同城同类去重；非法月日冷却被清理
   const messySd = makeSd('复兴纪元488年-1月-10日', '红丘省-红叶镇', {
     活跃: {
-      evt_01: { 地标: '红丘省-白石村', 类: '治安', 态: '收尾', 脉络: '旧案', 现状: '早已平息', 上次推进日: '复兴纪元488年-1月-8日', 已显现: true },
-      evt_02: { 地标: '青风省-渡口镇', 类: '治安', 态: '显化', 脉络: '码头案一', 现状: '查问中', 上次推进日: '复兴纪元488年-1月-9日', 已显现: true },
-      evt_03: { 地标: '青风省-渡口镇', 类: '犯罪', 态: '潜伏', 脉络: '码头案二', 现状: '重复', 上次推进日: '复兴纪元488年-1月-9日', 已显现: true },
-      evt_badloc: { 地标: '---', 态: '潜伏', 脉络: '脏地标', 现状: '应删' },
+      evt_01: { 地标: '红丘省-白石村', 类别: '治安', 状态: '收尾', 主题: '旧案', 现状: '早已平息', 上次推进日: '复兴纪元488年-1月-8日', 已显现: true },
+      evt_02: { 地标: '青风省-渡口镇', 类别: '治安', 状态: '发展', 主题: '码头案一', 现状: '查问中', 上次推进日: '复兴纪元488年-1月-9日', 已显现: true },
+      evt_03: { 地标: '青风省-渡口镇', 类别: '犯罪', 状态: '萌芽', 主题: '码头案二', 现状: '重复', 上次推进日: '复兴纪元488年-1月-9日', 已显现: true },
+      evt_badloc: { 地标: '---', 状态: '萌芽', 主题: '脏地标', 现状: '应删' },
     },
     冷却: { '红丘省-黑松谷': '复兴纪元488年-13月-05日' },
   });
@@ -197,40 +203,41 @@ test('红队模型写歪字段自愈与防死循环：潜伏写 false 不反刍�
   assert.match(messyRes.update, /"op":"remove","path":"\/事件\/事件助手\/冷却\/红丘省-黑松谷"/);
   assert.doesNotMatch(messyRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_02"/);
 
-  // 3) 损坏日期（"昨日"）或未来日期不形成永久僵尸槽，而是纳入自愈演化并覆写回合法日期；ISO 紧跟中文与 1月31日→2月1日正确算差
+  // 3) 损坏日期（"昨日"）纳入自愈覆写合法日期；ISO 紧跟中文与 1月31日→2月2日（2天）正确算差
   const badDateSd = makeSd('488-02-01清晨', '红丘省-红叶镇', {
     活跃: {
-      evt_01: { 地标: '红丘省-白石村', 类: '治安', 节拍: '急', 态: '潜伏', 脉络: '坏日测试', 现状: '测试', 上次推进日: '昨日' },
+      evt_01: { 地标: '红丘省-白石村', 类别: '治安', 节奏: '快', 状态: '萌芽', 主题: '坏日测试', 现状: '测试', 上次推进日: '昨日' },
     },
   });
   const badDateRes = renderWorldbook({
     statData: badDateSd,
     chat: [makeFloorMsg({ isUser: false, mes: '清晨。', statData: badDateSd }), makeFloorMsg({ isUser: true, mes: '出门。' })],
   });
-  assert.match(badDateRes.update, /本轮离地静默演化/);
+  assert.match(badDateRes.plot, /周边城镇风声续写/);
+  assert.match(badDateRes.update, /本轮周边风声续写条件同步/);
   assert.match(badDateRes.update, /"value":"488-02-01"/);
 
-  const day31Sd = makeSd('复兴纪元488年-2月-1日', '红丘省-红叶镇', {
+  const day31Sd = makeSd('复兴纪元488年-2月-2日', '红丘省-红叶镇', {
     活跃: {
-      evt_01: { 地标: '红丘省-白石村', 类: '治安', 节拍: '急', 态: '潜伏', 脉络: '跨31日', 现状: '测试', 上次推进日: '复兴纪元488年-1月-31日' },
+      evt_01: { 地标: '红丘省-白石村', 类别: '治安', 节奏: '快', 状态: '萌芽', 主题: '跨31日', 现状: '测试', 上次推进日: '复兴纪元488年-1月-31日' },
     },
   });
   assert.match(renderWorldbook({
     statData: day31Sd,
     chat: [makeFloorMsg({ isUser: false, mes: '初春。', statData: day31Sd }), makeFloorMsg({ isUser: true, mes: '出门。' })],
-  }).update, /本轮离地静默演化/);
+  }).update, /本轮周边风声续写条件同步/);
 });
 
-test('100 条旧事常态防击穿、指名外省 2 字地标不被吞、主动破案续链、同城跳天轻扫与三件套防死锁', () => {
-  // 1) 50 条外省旧事含高频日常词（酒馆/城门/卫兵/恢复等），玩家在红丘省说日常语句与日常问价必须 +0 Token；指名 2 字外省地标“黑港”精准召回
+test('100 条历史常态防击穿、指名外省 2 字地标不被吞、主动破案续链、同城跳天轻扫与三件套防死锁', () => {
+  // 1) 50 条外省历史含高频日常词（酒馆/城门/卫兵/恢复等），玩家在红丘省说日常语句与日常问价必须 +0 Token；指名 2 字外省地标“黑港”精准召回
   const manyArchive = Array.from({ length: 49 }, (_, i) => ({
     地标: `青风省-外镇${i}`,
-    事: `城门卫兵巡逻查问酒馆客人，集市商贩生意恢复正常`,
-    日: '复兴纪元488年-1月-1日',
+    摘要: `城门卫兵巡逻查问酒馆客人，集市商贩生意恢复正常`,
+    日期: '复兴纪元488年-1月-1日',
   }));
-  manyArchive.push({ 地标: '青风省-黑港', 事: '黑港船坞失火后已重建并恢复通航', 日: '复兴纪元488年-1月-1日' });
-  manyArchive.push({ 地标: '红丘省-白石村', 事: '石桥坍塌后已重修并恢复正常通车', 日: '复兴纪元488年-1月-1日' });
-  const archSd = makeSd('复兴纪元488年-2月-10日', '红丘省-红叶镇', { 活跃: {}, 旧事: manyArchive });
+  manyArchive.push({ 地标: '青风省-黑港', 摘要: '黑港船坞失火后已重建并恢复通航', 日期: '复兴纪元488年-1月-1日' });
+  manyArchive.push({ 地标: '红丘省-白石村', 摘要: '石桥坍塌后已重修并恢复正常通车', 日期: '复兴纪元488年-1月-1日' });
+  const archSd = makeSd('复兴纪元488年-2月-10日', '红丘省-红叶镇', { 活跃: {}, 历史: manyArchive });
 
   assert.equal(renderWorldbook({
     statData: archSd,
@@ -246,7 +253,7 @@ test('100 条旧事常态防击穿、指名外省 2 字地标不被吞、主动�
   // 2) 主动破案续链：玩家用代词收尾未复读原词根，但上轮 AI 刚围绕该事态展开，仍保持被动同步不诈尸
   const chaseSd = makeSd('复兴纪元488年-1月-5日', '红丘省-红叶镇', {
     活跃: {
-      evt_01: { 地标: '红丘省-红叶镇', 类: '治安', 态: '显化', 脉络: '假骑士拦截药材车队', 现状: '北道假骑士强收过路费', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
+      evt_01: { 地标: '红丘省-红叶镇', 类别: '治安', 状态: '发展', 主题: '假骑士拦截药材车队', 现状: '北道假骑士强收过路费', 上次推进日: '复兴纪元488年-1月-4日', 已显现: true },
     },
   });
   const chaseRes = renderWorldbook({
@@ -256,9 +263,9 @@ test('100 条旧事常态防击穿、指名外省 2 字地标不被吞、主动�
       makeFloorMsg({ isUser: true, mes: '我把这帮人全绑了交给镇口官兵，完事收工。' }),
     ],
   });
-  assert.match(chaseRes.update, /当地事态被动按需同步/);
+  assert.match(chaseRes.update, /当地事件被动按需同步/);
 
-  // 3) 同城原地跳 >=2 天触发驻留轻扫；强推（2倍周期）优先于普通离地捕获防连续跨城饿死
+  // 3) 同城原地跳 >=2 天触发驻留跳天轻扫；跨城离去捕获优先于同省远方风声续写
   const stayDay1 = makeSd('复兴纪元488年-1月-1日', '红丘省-红叶镇');
   const stayDay3 = makeSd('复兴纪元488年-1月-3日', '红丘省-红叶镇');
   const jumpScanRes = renderWorldbook({
@@ -270,67 +277,56 @@ test('100 条旧事常态防击穿、指名外省 2 字地标不被吞、主动�
       makeFloorMsg({ isUser: true, mes: '下楼吃早饭。' }),
     ],
   });
-  assert.match(jumpScanRes.update, /驻留地标伏笔轻扫/);
+  assert.match(jumpScanRes.update, /驻留跳天线索检视/);
 
-  const forceOverCapturePrev = makeSd('复兴纪元488年-1月-10日', '红丘省-白石村', {
-    活跃: { evt_01: { 地标: '青风省-渡口镇', 类: '商贸', 节拍: '常', 态: '潜伏', 脉络: '久憋商案', 现状: '货少', 上次推进日: '复兴纪元488年-1月-1日' } },
+  const leaveOverRumorPrev = makeSd('复兴纪元488年-1月-10日', '红丘省-白石村', {
+    活跃: { evt_01: { 地标: '红丘省-黑松谷', 类别: '商贸', 节奏: '中', 状态: '萌芽', 主题: '久憋商案', 现状: '货少', 上次推进日: '复兴纪元488年-1月-1日' } },
   });
-  const forceOverCaptureCur = makeSd('复兴纪元488年-1月-10日', '红丘省-红叶镇', forceOverCapturePrev.事件.事件助手);
-  const forceRes = renderWorldbook({
-    statData: forceOverCaptureCur,
+  const leaveOverRumorCur = makeSd('复兴纪元488年-1月-10日', '红丘省-红叶镇', leaveOverRumorPrev.事件.事件助手);
+  const leaveOverRes = renderWorldbook({
+    statData: leaveOverRumorCur,
     chat: [
-      makeFloorMsg({ isUser: false, mes: '离开白石村。', statData: forceOverCapturePrev }),
+      makeFloorMsg({ isUser: false, mes: '离开白石村。', statData: leaveOverRumorPrev }),
       makeFloorMsg({ isUser: true, mes: '去红叶镇。' }),
-      makeFloorMsg({ isUser: false, mes: '抵达红叶镇。', statData: forceOverCaptureCur }),
+      makeFloorMsg({ isUser: false, mes: '抵达红叶镇。', statData: leaveOverRumorCur }),
       makeFloorMsg({ isUser: true, mes: '歇脚。' }),
     ],
   });
-  assert.match(forceRes.update, /本轮离地静默演化/);
-  assert.doesNotMatch(forceRes.update, /离地标线索检视/);
+  assert.match(leaveOverRes.update, /离地标线索检视/);
+  assert.doesNotMatch(leaveOverRes.update, /本轮周边风声续写条件同步/);
 
-  // 4) 三件套防永久锁死：任务剧情 分道:true 放行、野外不因旧城镇任务板锁轻扫、群像死亡角色不锁、战后 {资源总结} 不锁战斗态、{战意判定} 锁战斗态、密室信号与 quietZone 静音
+  // 4) 硬避让边界与防误锁：常态任务剧情/群像不锁事件助手，战后 {资源总结} 解除战斗态，{战意判定}、密室信号与 quietZone 精准静音
   const splitStorySd = makeSd('复兴纪元488年-1月-10日', '红丘省-红叶镇', {
-    活跃: { evt_01: { 地标: '红丘省-红叶镇', 类: '治安', 态: '显化', 脉络: '查问', 现状: '街面盘查', 上次推进日: '复兴纪元488年-1月-5日', 已显现: false } },
+    活跃: { evt_01: { 地标: '红丘省-红叶镇', 类别: '治安', 状态: '发展', 主题: '查问', 现状: '街面盘查', 上次推进日: '复兴纪元488年-1月-5日', 已显现: false } },
   }, {
-    事件: { 任务情报板: { 剧情: { 进行中: { 标题: '远行篇', 分道: true } } } },
+    事件: { 任务情报板: { 剧情: { 进行中: { 标题: '远行篇', 阶段: '进行中', 分道: false } } } },
   });
   assert.match(renderWorldbook({
     statData: splitStorySd,
     chat: [makeFloorMsg({ isUser: false, mes: '进城。', statData: splitStorySd }), makeFloorMsg({ isUser: true, mes: '走走。' })],
   }).plot, /街面盘查/);
 
-  // 野外驻留满 5 轮不因任务板停在旧城镇被锁死
-  const wildSd = makeSd('复兴纪元488年-1月-5日', '红丘省-赤叶林带', undefined, {
-    事件: { 任务情报板: { 版本: 1, 区域: '风车镇' } },
-  });
-  const wildChat5 = Array.from({ length: 5 }, (_, i) => ([
-    makeFloorMsg({ isUser: false, mes: `林带第${i + 1}轮。`, statData: wildSd }),
-    makeFloorMsg({ isUser: true, mes: `探索${i + 1}` }),
-  ])).flat();
-  assert.match(renderWorldbook({ statData: wildSd, chat: wildChat5 }).update, /驻留地标伏笔轻扫/);
-
-  // 群像死亡角色（HP=0）与超 3 倍周期挂起角色不锁事件助手演化
-  const deadEnSd = makeSd('复兴纪元488年-1月-10日', '红丘省-红叶镇', {
-    活跃: { evt_01: { 地标: '青风省-渡口镇', 类: '商贸', 节拍: '常', 态: '潜伏', 脉络: '盐船', 现状: '晚点', 上次推进日: '复兴纪元488年-1月-5日' } },
+  // 群像助手存在活跃条目时不阻塞同省周边风声续写
+  const enActiveSd = makeSd('复兴纪元488年-1月-10日', '红丘省-红叶镇', {
+    活跃: { evt_01: { 地标: '红丘省-黑松谷', 类别: '商贸', 节奏: '中', 状态: '萌芽', 主题: '盐船', 现状: '晚点', 上次推进日: '复兴纪元488年-1月-5日' } },
   }, {
-    关系列表: { 阵亡甲: { 在场: false, 生命值: '0/100' }, 挂起乙: { 在场: false, 生命值: '100/100' } },
+    关系列表: { 角色甲: { 在场: false, 生命值: '100/100' } },
     事件: {
       群像助手: {
         活跃: {
-          阵亡甲: { 类型: '定居', 阶段: 1, 上次推进日: '复兴纪元488年-1月-5日' },
-          挂起乙: { 类型: '定居', 阶段: 1, 上次推进日: '复兴纪元487年-12月-1日' },
+          角色甲: { 类型: '定居', 阶段: 1, 上次推进日: '复兴纪元488年-1月-5日' },
         },
       },
     },
   });
   assert.match(renderWorldbook({
-    statData: deadEnSd,
-    chat: [makeFloorMsg({ isUser: false, mes: '日常。', statData: deadEnSd }), makeFloorMsg({ isUser: true, mes: '歇着。' })],
-  }).update, /本轮离地静默演化/);
+    statData: enActiveSd,
+    chat: [makeFloorMsg({ isUser: false, mes: '日常。', statData: enActiveSd }), makeFloorMsg({ isUser: true, mes: '歇着。' })],
+  }).update, /本轮周边风声续写条件同步/);
 
   // 战后附带 {资源总结} 解除战斗态；{战意判定} 锁定战斗态；密室封闭信号与 quietZone 静音
   const combatTargetSd = makeSd('复兴纪元488年-1月-10日', '红丘省-红叶镇', {
-    活跃: { evt_01: { 地标: '红丘省-红叶镇', 类: '治安', 态: '显化', 脉络: '查问', 现状: '街面盘查', 上次推进日: '复兴纪元488年-1月-5日', 已显现: false } },
+    活跃: { evt_01: { 地标: '红丘省-红叶镇', 类别: '治安', 状态: '发展', 主题: '查问', 现状: '街面盘查', 上次推进日: '复兴纪元488年-1月-5日', 已显现: false } },
   });
   assert.match(renderWorldbook({
     statData: combatTargetSd,
@@ -353,4 +349,397 @@ test('100 条旧事常态防击穿、指名外省 2 字地标不被吞、主动�
     localVars: { qa_event_hooks: { custom_hook: { active: true, quietZone: true } } },
     chat: [makeFloorMsg({ isUser: false, mes: '异空间。', statData: combatTargetSd }), makeFloorMsg({ isUser: true, mes: '张望。' })],
   }), { plot: '', update: '' });
+});
+
+test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修与分岔防饿死全链路回归', () => {
+  // 1) 同城子地点离开（旧坑道 -> 银溪镇公会）：精准触发离场分岔检视，地标锁定银溪镇，上次推进日前置且附带一次性动向键
+  const mineSd = makeSd('复兴纪元488年-1月-1日', '银霜省-银溪镇-废弃旧坑道');
+  const guildSd = makeSd('复兴纪元488年-1月-1日', '银霜省-银溪镇-冒险者公会');
+  const mineLeaveRes = renderWorldbook({
+    statData: guildSd,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '废弃旧坑道里的运矿构装体冒出带硫磺味的腐蚀银灰粉，铁轨下沉，木栅底桩咯吱外斜。', statData: mineSd }),
+      makeFloorMsg({ isUser: true, mes: '艾登拿到两件测绘仪，挥手拉上哲塔直接走河岸岔路回银溪镇公会交差。' }),
+      makeFloorMsg({ isUser: false, mes: '你们回到银溪镇冒险者公会交了测绘仪并领到报酬。', statData: guildSd }),
+      makeFloorMsg({ isUser: true, mes: '去酒馆点一杯麦酒歇脚。' }),
+    ],
+  });
+  assert.equal(mineLeaveRes.plot, '');
+  assert.match(mineLeaveRes.update, /离场分岔线索检视/);
+  assert.match(mineLeaveRes.update, /同属「银霜省-银溪镇」生活圈/);
+  assert.match(mineLeaveRes.update, /"地标":"银霜省-银溪镇".*"上次推进日":"复兴纪元488年-1月-1日".*"现状":.*"动向":/);
+  // 同城子地点离场紧邻前两楼已在对话记录中，不再末尾重复灌入离开前长摘录诱发白熊重播
+  assert.doesNotMatch(mineLeaveRes.update, /离开前后摘录/);
+
+  // 1b) 跨城离开保留精简摘录，且 上次推进日 统一优先锚定当前世界日期
+  const frostSd = makeSd('复兴纪元488年-1月-2日', '银霜省-霜港镇-驿站');
+  const crossCityRes = renderWorldbook({
+    statData: frostSd,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '旧坑道里的运矿构装体冒出腐蚀银灰粉。', statData: mineSd }),
+      makeFloorMsg({ isUser: true, mes: '不管它，次日坐商队马车去霜港镇。' }),
+      makeFloorMsg({ isUser: false, mes: '马车抵达霜港镇驿站。', statData: frostSd }),
+      makeFloorMsg({ isUser: true, mes: '找家鱼汤馆吃饭。' }),
+    ],
+  });
+  assert.equal(crossCityRes.plot, '');
+  assert.match(crossCityRes.update, /离地标线索检视/);
+  assert.match(crossCityRes.update, /"地标":"银霜省-银溪镇".*"上次推进日":"复兴纪元488年-1月-2日"/);
+  assert.match(crossCityRes.update, /离开前后摘录：\[离开前\].*腐蚀银灰粉.*\[<user>动向\].*\[移动后\]/);
+
+  // 1c) 纯私密起居房间（客房/卧室等）软延后到期续写与既有显现，走出房门或位于书房/地窖等探案场景则正常放行
+  const privateRoomDue = makeSd('复兴纪元488年-1月-3日', '银霜省-银溪镇-白桦旅馆二楼客房', {
+    活跃: {
+      evt_01: {
+        地标: '银霜省-银溪镇',
+        类别: '异象',
+        节奏: '快',
+        状态: '萌芽',
+        上次推进日: '复兴纪元488年-1月-1日',
+        主题: '北郊旧坑道构装体异动',
+        现状: '废弃旧坑道构装体渗出腐蚀银灰粉，底桩已外斜。',
+      },
+    },
+  });
+  assert.deepEqual(renderWorldbook({
+    statData: privateRoomDue,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '客房门反锁着，室内安静。', statData: privateRoomDue }),
+      makeFloorMsg({ isUser: true, mes: '轻声安慰她。' }),
+    ],
+  }), { plot: '', update: '' });
+  const boothDue = makeSd('复兴纪元488年-1月-3日', '银霜省-银溪镇-老橡树酒馆二楼反锁包厢', privateRoomDue.事件.事件助手);
+  assert.deepEqual(renderWorldbook({
+    statData: boothDue,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '包厢门反锁着，昏黄油灯下两人低声交谈。', statData: boothDue }),
+      makeFloorMsg({ isUser: true, mes: '轻声安慰她。' }),
+    ],
+  }), { plot: '', update: '' });
+  const studyRoomDue = makeSd('复兴纪元488年-1月-3日', '银霜省-银溪镇-领主府书房', privateRoomDue.事件.事件助手);
+  assert.match(renderWorldbook({
+    statData: studyRoomDue,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '书房窗外传来街市动静。', statData: studyRoomDue }),
+      makeFloorMsg({ isUser: true, mes: '翻看桌上的账册。' }),
+    ],
+  }).plot, /当地动态续写/);
+  // 聚落名含“汤池镇”与房间外公共区“客房走廊”绝不误判为私密起居室；含行政/公共词前缀的真实私密房（领主府卧室/主街旅馆客房/北境驿站客房）正确软延后
+  for (const privLoc of ['银霜省-银溪镇-领主府卧室', '银霜省-银溪镇-主街旅馆客房', '银霜省-银溪镇-北境驿站客房']) {
+    const pSd = makeSd('复兴纪元488年-1月-3日', privLoc, privateRoomDue.事件.事件助手);
+    assert.deepEqual(renderWorldbook({
+      statData: pSd,
+      chat: [makeFloorMsg({ isUser: false, mes: '房内安静。', statData: pSd }), makeFloorMsg({ isUser: true, mes: '歇会儿。' })],
+    }), { plot: '', update: '' });
+  }
+  const hallOutside = makeSd('复兴纪元488年-1月-3日', '银霜省-银溪镇-白桦旅馆客房走廊', privateRoomDue.事件.事件助手);
+  assert.match(renderWorldbook({
+    statData: hallOutside,
+    chat: [makeFloorMsg({ isUser: false, mes: '推门走出客房走廊。', statData: hallOutside }), makeFloorMsg({ isUser: true, mes: '准备下楼。' })],
+  }).plot, /当地动态续写/);
+  const springTownDue = makeSd('复兴纪元488年-1月-3日', '银霜省-汤池镇', {
+    活跃: {
+      evt_01: { 地标: '银霜省-汤池镇', 类别: '异象', 节奏: '快', 状态: '萌芽', 上次推进日: '复兴纪元488年-1月-1日', 主题: '泉眼水温骤降', 现状: '镇北温泉水温异常骤降并泛出硫磺气泡。' },
+    },
+  });
+  assert.match(renderWorldbook({
+    statData: springTownDue,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '汤池镇街面人来人往。', statData: springTownDue }),
+      makeFloorMsg({ isUser: true, mes: '沿主街走走。' }),
+    ],
+  }).plot, /当地动态续写/);
+
+  // 2) 同城换子地点优先级低于到期当轮续写；到期拆封一次性动向纸条并附带 remove .../动向；且动向中的词不误触发被动同步
+  const dueMinePrev = makeSd('复兴纪元488年-1月-3日', '银霜省-银溪镇-旅馆', {
+    活跃: {
+      evt_01: {
+        地标: '银霜省-银溪镇',
+        类别: '异象',
+        节奏: '快',
+        状态: '萌芽',
+        上次推进日: '复兴纪元488年-1月-1日',
+        主题: '北郊旧坑道构装体异动',
+        现状: '废弃旧坑道内抽空核心的运矿构装体自启卡在铁轨间，破口渗出带硫磺味的腐蚀银灰粉，底桩已外斜。',
+        动向: '无人管则木栅倒塌外泄，逼迫锻造行会封道追查来源',
+      },
+    },
+  });
+  // 未到期时玩家仅聊到动向里的“封道追查”，因动向不进入关键词匹配，严禁误触发被动同步
+  const day2Sd = makeSd('复兴纪元488年-1月-2日', '银霜省-银溪镇-旅馆', dueMinePrev.事件.事件助手);
+  assert.deepEqual(renderWorldbook({
+    statData: day2Sd,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '旅馆里风平浪静。', statData: day2Sd }),
+      makeFloorMsg({ isUser: true, mes: '听说别处最近流行封道追查商队。' }),
+    ],
+  }), { plot: '', update: '' });
+
+  // 到期当轮（过 2 天）即使同城换子地点，依然优先触发当地动态续写，拆封后续趋势并随手 remove 动向
+  const dueMineCur = makeSd('复兴纪元488年-1月-3日', '银霜省-银溪镇-冒险者公会', dueMinePrev.事件.事件助手);
+  const dueOverSubRes = renderWorldbook({
+    statData: dueMineCur,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离开旅馆。', statData: dueMinePrev }),
+      makeFloorMsg({ isUser: true, mes: '去公会大厅看看。' }),
+      makeFloorMsg({ isUser: false, mes: '走进公会大厅。', statData: dueMineCur }),
+      makeFloorMsg({ isUser: true, mes: '打听近况。' }),
+    ],
+  });
+  assert.match(dueOverSubRes.plot, /当地动态续写/);
+  assert.match(dueOverSubRes.plot, /后续趋势：无人管则木栅倒塌外泄/);
+  assert.match(dueOverSubRes.update, /本轮当地续写条件同步/);
+  assert.match(dueOverSubRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01\/动向"/);
+  assert.doesNotMatch(dueOverSubRes.update, /离场分岔线索检视/);
+
+  // 3) jumpToAftermath 门槛 >= Math.max(cycleDays*3, 10)：快档 4 天推 发展（不跳过中段），10 天一步收束至 余波
+  const fast4dSd = makeSd('复兴纪元488年-1月-5日', '银霜省-银溪镇-主街', dueMinePrev.事件.事件助手);
+  const fast4dRes = renderWorldbook({
+    statData: fast4dSd,
+    chat: [makeFloorMsg({ isUser: false, mes: '清晨。', statData: fast4dSd }), makeFloorMsg({ isUser: true, mes: '出门。' })],
+  });
+  assert.match(fast4dRes.update, /`萌芽` → `发展`/);
+
+  const fast10dSd = makeSd('复兴纪元488年-1月-11日', '银霜省-银溪镇-主街', dueMinePrev.事件.事件助手);
+  const fast10dRes = renderWorldbook({
+    statData: fast10dSd,
+    chat: [makeFloorMsg({ isUser: false, mes: '十天后回到主街。', statData: fast10dSd }), makeFloorMsg({ isUser: true, mes: '四处看看。' })],
+  });
+  assert.match(fast10dRes.update, /`萌芽` → `余波`/);
+
+  // 4) 同省邻镇续写当轮更新状态并置 已显现:false、移除 动向；次轮留在同省邻镇保持 +0 Token 不重播
+  const neighborSd = makeSd('复兴纪元488年-1月-3日', '银霜省-霜港镇-海风酒馆', dueMinePrev.事件.事件助手);
+  const neighborRes = renderWorldbook({
+    statData: neighborSd,
+    chat: [makeFloorMsg({ isUser: false, mes: '霜港镇酒馆人声鼎沸。', statData: neighborSd }), makeFloorMsg({ isUser: true, mes: '喝杯麦酒。' })],
+  });
+  assert.match(neighborRes.plot, /周边城镇风声续写/);
+  assert.match(neighborRes.plot, /后续趋势：无人管则木栅倒塌外泄/);
+  assert.match(neighborRes.update, /本轮周边风声续写条件同步/);
+  assert.match(neighborRes.update, /"op":"insert","path":"\/事件\/事件助手\/活跃\/evt_01\/已显现","value":false/);
+  assert.match(neighborRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01\/动向"/);
+  assert.doesNotMatch(neighborRes.update, /已传闻/);
+
+  // 5) 3 处红队状态机硬修：
+  // 5a) 缺 上次推进日 仅走静默补锚点，绝不当天秒推跳态
+  const missingDaySd = makeSd('复兴纪元488年-1月-1日', '银霜省-银溪镇-主街', {
+    活跃: {
+      evt_01: { 地标: '银霜省-银溪镇', 类别: '异象', 节奏: '快', 状态: '萌芽', 主题: '旧坑道', 现状: '银灰粉漏出' },
+    },
+  });
+  const missingDayRes = renderWorldbook({
+    statData: missingDaySd,
+    chat: [makeFloorMsg({ isUser: false, mes: '走在主街。', statData: missingDaySd }), makeFloorMsg({ isUser: true, mes: '逛逛。' })],
+  });
+  assert.equal(missingDayRes.plot, '');
+  assert.match(missingDayRes.update, /缺失推进日期补写/);
+  assert.match(missingDayRes.update, /"op":"insert","path":"\/事件\/事件助手\/活跃\/evt_01\/上次推进日","value":"复兴纪元488年-1月-1日"/);
+  assert.doesNotMatch(missingDayRes.update, /本轮当地续写条件同步/);
+
+  // 5b) 非萌芽态缺 已显现 键默认 false（邻镇余波漏写 已显现:false 不被秒蒸池）
+  const missingRevAftermathSd = makeSd('复兴纪元488年-1月-5日', '银霜省-霜港镇-酒馆', {
+    活跃: {
+      evt_01: { 地标: '银霜省-银溪镇', 类别: '异象', 节奏: '快', 状态: '余波', 上次推进日: '复兴纪元488年-1月-4日', 主题: '旧坑道', 现状: '矿道已封锁' },
+    },
+  });
+  assert.deepEqual(renderWorldbook({
+    statData: missingRevAftermathSd,
+    chat: [makeFloorMsg({ isUser: false, mes: '霜港镇清晨。', statData: missingRevAftermathSd }), makeFloorMsg({ isUser: true, mes: '吃早饭。' })],
+  }), { plot: '', update: '' });
+
+  // 5c) 本地未显现 余波 满 21 天超期线时豁免 1 轮给返城目击机会，绝不返城当轮直接蒸池
+  const localStaleAftermathSd = makeSd('复兴纪元488年-1月-25日', '银霜省-银溪镇-主街', {
+    活跃: {
+      evt_01: { 地标: '银霜省-银溪镇', 类别: '异象', 节奏: '快', 状态: '余波', 上次推进日: '复兴纪元488年-1月-1日', 主题: '旧坑道', 现状: '北郊矿道已永久砌砖封死', 已显现: false },
+    },
+  });
+  const localStaleAfterRes = renderWorldbook({
+    statData: localStaleAftermathSd,
+    chat: [makeFloorMsg({ isUser: false, mes: '重返银溪镇。', statData: localStaleAftermathSd }), makeFloorMsg({ isUser: true, mes: '去北郊看看。' })],
+  });
+  assert.match(localStaleAfterRes.plot, /当地已有变化[\s\S]*北郊矿道已永久砌砖封死/);
+  assert.doesNotMatch(localStaleAfterRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+
+  // 5d) 日历偶发倒流（elapsedDays < 0）：直接当 0 天跳过，不强推、不强杀、不改 上次推进日
+  const reversedDaySd = makeSd('复兴纪元488年-1月-1日', '银霜省-银溪镇-主街', {
+    活跃: {
+      evt_01: { 地标: '银霜省-银溪镇', 类别: '异象', 节奏: '快', 状态: '萌芽', 上次推进日: '复兴纪元488年-3月-10日', 主题: '旧坑道', 现状: '银灰粉漏出' },
+      evt_02: { 地标: '青风省-渡口镇', 类别: '商贸', 节奏: '快', 状态: '余波', 上次推进日: '复兴纪元488年-3月-10日', 主题: '盐船', 现状: '已通航', 已显现: false },
+    },
+  });
+  assert.deepEqual(renderWorldbook({
+    statData: reversedDaySd,
+    chat: [makeFloorMsg({ isUser: false, mes: '日常。', statData: reversedDaySd }), makeFloorMsg({ isUser: true, mes: '散步。' })],
+  }), { plot: '', update: '' });
+
+  // 6) 历史满 100 条且含脏元素（下标 5、80）：仅倒序清理 历史 脏下标 80、5 再补删 0；对象冷却 { 日期 } 正常生效
+  const dirty100 = Array.from({ length: 100 }, (_, i) => (
+    i === 5 || i === 80
+      ? null
+      : { 地标: `红丘省-地标${i}`, 摘要: `收场${i}`, 日期: '复兴纪元488年-1月-1日' }
+  ));
+  const dirtyTrimSd = makeSd('复兴纪元488年-2月-10日', '红丘省-红叶镇', {
+    活跃: {
+      evt_01: { 地标: '红丘省-黑松谷', 状态: '余波', 主题: '甲', 现状: '甲收场', 上次推进日: '复兴纪元488年-2月-5日', 已显现: true },
+      evt_02: { 地标: '红丘省-白石村', 状态: '余波', 主题: '乙', 现状: '乙收场', 上次推进日: '复兴纪元488年-2月-5日', 已显现: true },
+      evt_03: { 地标: '红丘省-风车镇', 状态: '余波', 主题: '丙', 现状: '丙收场', 上次推进日: '复兴纪元488年-2月-5日', 已显现: true },
+    },
+    历史: dirty100,
+    冷却: { '红丘省-风车镇': { 日期: '复兴纪元488年-2月-9日' } },
+  });
+  const dirtyTrimRes = renderWorldbook({
+    statData: dirtyTrimSd,
+    chat: [makeFloorMsg({ isUser: false, mes: '晴天。', statData: dirtyTrimSd }), makeFloorMsg({ isUser: true, mes: '散步。' })],
+  });
+  const idx80 = dirtyTrimRes.update.indexOf('/事件/事件助手/历史/80');
+  const idx5 = dirtyTrimRes.update.indexOf('/事件/事件助手/历史/5');
+  const idx0 = dirtyTrimRes.update.indexOf('/事件/事件助手/历史/0');
+  assert.ok(idx80 !== -1 && idx5 !== -1 && idx0 !== -1);
+  assert.ok(idx80 < idx5 && idx5 < idx0);
+  assert.doesNotMatch(dirtyTrimRes.update, /"op":"remove","path":"\/事件\/事件助手\/冷却\/红丘省-风车镇"/);
+
+  // 7) 萌芽态被动同步门槛收紧：长现状单/双通用动作词不击穿 +0 Token，且绝不吞没同城新子地点（如领主府）离场建档；真正回溯主题时仍精准唤醒
+  const theftBaseEa = {
+    活跃: {
+      evt_01: {
+        地标: '银霜省-银溪镇',
+        类别: '治安',
+        节奏: '快',
+        状态: '萌芽',
+        上次推进日: '复兴纪元488年-1月-1日',
+        主题: '北街香料铺夜窃',
+        现状: '北街香料铺后窗铜锁被撬开，柜台钱匣内数十枚银币不翼而飞，留有夜间潜入痕迹但掌柜尚未察觉。',
+        动向: '天亮后商户报案可能引发镇卫队逐铺盘问',
+      },
+    },
+  };
+  const manorPrev = makeSd('复兴纪元488年-1月-1日', '银霜省-银溪镇-领主府东厢', theftBaseEa);
+  const manorCur = makeSd('复兴纪元488年-1月-1日', '银霜省-银溪镇-南街小巷', theftBaseEa);
+  // 玩家离开领主府时台词含“后窗”“撬开”“银币”等与 evt_01 现状重合的动作词，不得误拉 evt_01 被动同步；
+  // 且因银溪镇当日已有萌芽项 evt_01，应进入「同日地标并案检视」原地升级而不新开第 2 槽，同时保留防整块覆写总禁令、回显旧动向与极简摘录
+  const manorLeaveRes = renderWorldbook({
+    statData: manorCur,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '你悄无声息撬开领主府东厢书房的暗格，拿走一份盖有火漆的税账密函后翻出后窗。', statData: manorPrev }),
+      makeFloorMsg({ isUser: true, mes: '顺着墙影溜进南街小巷，把密函和几枚银币收好，今晚不回领主府了。' }),
+      makeFloorMsg({ isUser: false, mes: '南街小巷一片寂静，远处巡逻灯火慢慢拐过街角。', statData: manorCur }),
+      makeFloorMsg({ isUser: true, mes: '我收好撬锁铁丝，慢悠悠回旅馆后窗翻回房间睡觉。' }),
+    ],
+  });
+  assert.equal(manorLeaveRes.plot, '');
+  assert.doesNotMatch(manorLeaveRes.update, /当地事件被动按需同步/);
+  assert.match(manorLeaveRes.update, /严禁对上述已存在容器执行整块 `insert` 或 `replace`/);
+  assert.match(manorLeaveRes.update, /同日地标并案检视[\s\S]*领主府东厢/);
+  assert.match(manorLeaveRes.update, /｜动向：天亮后商户报案可能引发镇卫队逐铺盘问/);
+  assert.match(manorLeaveRes.update, /离开前后摘录：\[离开前\].*税账密函.*\[<user>动向\]/);
+  assert.match(manorLeaveRes.update, /"op":"replace","path":"\/事件\/事件助手\/活跃\/evt_01\/主题"/);
+  assert.match(manorLeaveRes.update, /"op":"replace","path":"\/事件\/事件助手\/活跃\/evt_01\/现状"/);
+  assert.match(manorLeaveRes.update, /"op":"replace","path":"\/事件\/事件助手\/活跃\/evt_01\/动向"/);
+  assert.doesNotMatch(manorLeaveRes.update, /"path":"\/事件\/事件助手\/活跃\/evt_01\/(?:状态|上次推进日|地标)"/);
+  assert.doesNotMatch(manorLeaveRes.update, /"path":"\/事件\/事件助手\/活跃\/evt_02"/);
+
+  // 同日跨城离开银溪镇抵达霜港镇时，同样命中同日地标并案检视并附跨城摘录
+  const sameDayFrost = makeSd('复兴纪元488年-1月-1日', '银霜省-霜港镇-南门驿站', theftBaseEa);
+  const crossMergeRes = renderWorldbook({
+    statData: sameDayFrost,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离城前顺手撬开领主府东厢暗格带走密函。', statData: manorPrev }),
+      makeFloorMsg({ isUser: true, mes: '连夜赶马车离开银溪镇前往霜港镇。' }),
+      makeFloorMsg({ isUser: false, mes: '深夜抵达霜港镇南门驿站。', statData: sameDayFrost }),
+      makeFloorMsg({ isUser: true, mes: '找旅店休息。' }),
+    ],
+  });
+  assert.equal(crossMergeRes.plot, '');
+  assert.match(crossMergeRes.update, /同日地标并案检视/);
+  assert.match(crossMergeRes.update, /离开前后摘录：\[离开前\].*领主府东厢暗格/);
+
+  // 长现状 发展态超期退池（isStaleDevelop）：为结案尾缀预留预算，完整保留“（时间推移后已自然平息）”绝不截碎
+  const longStaleDevSd = makeSd('复兴纪元488年-4月-1日', '银霜省-霜港镇-主街', {
+    活跃: {
+      evt_01: {
+        地标: '银霜省-银溪镇',
+        类别: '异象',
+        节奏: '中',
+        状态: '发展',
+        上次推进日: '复兴纪元488年-1月-1日',
+        主题: '北郊旧坑道构装体异常重启风波',
+        现状: '银溪镇北郊二号车轨处失控运矿构装体持续渗出腐蚀银灰粉并导致铁轨接缝大面积塌陷，锻造行会与镇卫队被迫封锁北郊岔口并连夜抽调工匠抢修木栅，但仍未彻底查明构装体核心在三年后突然重启的真实原因。',
+      },
+    },
+  });
+  const longStaleRes = renderWorldbook({
+    statData: longStaleDevSd,
+    chat: [makeFloorMsg({ isUser: false, mes: '春风和煦。', statData: longStaleDevSd }), makeFloorMsg({ isUser: true, mes: '喝杯麦酒。' })],
+  });
+  assert.match(longStaleRes.update, /（时间推移后已自然平息）"/);
+
+  // 英文长主题与中英混合主题萌芽被动同步精准唤醒，且短英文“orc”不误撞“torch”
+  const enArcSd = makeSd('复兴纪元488年-1月-1日', '银霜省-银溪镇-主街', {
+    活跃: {
+      evt_01: { 地标: '银霜省-银溪镇', 类别: '异象', 节奏: '快', 状态: '萌芽', 上次推进日: '复兴纪元488年-1月-1日', 主题: 'Blackwood', 现状: '林地深处传出异响。' },
+      evt_02: { 地标: '银霜省-银溪镇', 类别: '治安', 节奏: '快', 状态: '萌芽', 上次推进日: '复兴纪元488年-1月-1日', 主题: 'orc', 现状: '荒野出现零星踪迹。' },
+    },
+  });
+  assert.deepEqual(renderWorldbook({
+    statData: enArcSd,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '夜色微凉。', statData: enArcSd }),
+      makeFloorMsg({ isUser: true, mes: 'Light a torch on the street.' }),
+    ],
+  }), { plot: '', update: '' });
+  assert.match(renderWorldbook({
+    statData: enArcSd,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '夜色微凉。', statData: enArcSd }),
+      makeFloorMsg({ isUser: true, mes: 'Check the Blackwood trail tonight.' }),
+    ],
+  }).update, /当地事件被动按需同步[\s\S]*`evt_01`/);
+  const mixedArcSd = makeSd('复兴纪元488年-1月-1日', '银霜省-银溪镇-主街', {
+    活跃: {
+      evt_01: { 地标: '银霜省-银溪镇', 类别: '日常', 节奏: '快', 状态: '萌芽', 上次推进日: '复兴纪元488年-1月-1日', 主题: 'A区失火', 现状: '货棚余烟未散。' },
+    },
+  });
+  assert.match(renderWorldbook({
+    statData: mixedArcSd,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '夜色微凉。', statData: mixedArcSd }),
+      makeFloorMsg({ isUser: true, mes: '我去看看A区失火那边收拾完没有。' }),
+    ],
+  }).update, /当地事件被动按需同步[\s\S]*`evt_01`/);
+
+  // 隔天（1月-2日）在同城离开另一处异动现场时，因 evt_01 非当日创建，可正常开启第 2 槽 evt_02
+  const nextDayPrev = makeSd('复兴纪元488年-1月-2日', '银霜省-银溪镇-北郊旧坑道', theftBaseEa);
+  const nextDayCur = makeSd('复兴纪元488年-1月-2日', '银霜省-银溪镇-冒险者公会', theftBaseEa);
+  const nextDayLeaveRes = renderWorldbook({
+    statData: nextDayCur,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '旧坑道构装体渗出银灰粉。', statData: nextDayPrev }),
+      makeFloorMsg({ isUser: true, mes: '不管它，直接回公会交差。' }),
+      makeFloorMsg({ isUser: false, mes: '回到公会大厅。', statData: nextDayCur }),
+      makeFloorMsg({ isUser: true, mes: '去酒馆休息。' }),
+    ],
+  });
+  assert.equal(nextDayLeaveRes.plot, '');
+  assert.match(nextDayLeaveRes.update, /离场分岔线索检视/);
+  assert.match(nextDayLeaveRes.update, /"op":"insert","path":"\/事件\/事件助手\/活跃\/evt_02"/);
+
+  // 同城普通停留在旅馆时仅提及单个泛词“北街”或现状动作词“钱匣”，保持真 +0 Token
+  assert.deepEqual(renderWorldbook({
+    statData: manorCur,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '小巷风声很轻。', statData: manorCur }),
+      makeFloorMsg({ isUser: true, mes: '明天早上去北街吃碗热汤面，顺便数数钱匣里的零钱。' }),
+    ],
+  }), { plot: '', update: '' });
+
+  // 玩家明确回头追查北街香料铺夜窃时，仍精准触发被动同步
+  const revisitShopRes = renderWorldbook({
+    statData: manorCur,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '夜色渐深。', statData: manorCur }),
+      makeFloorMsg({ isUser: true, mes: '我不放心，决定绕回北街香料铺看看钱匣失窃的事有没有惊动巡卫。' }),
+    ],
+  });
+  assert.equal(revisitShopRes.plot, '');
+  assert.match(revisitShopRes.update, /当地事件被动按需同步/);
 });

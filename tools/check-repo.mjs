@@ -155,9 +155,19 @@ if (fs.existsSync(plotTplPath)) {
   if (plotText.includes('**')) {
     errors.push('worldbook/30-tpl-plot.ejs 剧情引导条应保持零加粗');
   }
-  for (const leakWord of ['潜伏', '显化', '余波', '阶段', '节拍', '治安', '商贸', '民生', '势力', '异象']) {
+  for (const leakWord of ['潜伏', '显化', '萌芽', '发展', '余波', '阶段', '节拍', '节奏', '治安', '商贸', '民生', '日常', '势力', '异象']) {
     if (plotText.includes(leakWord)) {
-      errors.push(`worldbook/30-tpl-plot.ejs 前台模板禁止暴露状态、类别或节拍词：${leakWord}`);
+      errors.push(`worldbook/30-tpl-plot.ejs 前台模板禁止暴露状态、类别或节奏词：${leakWord}`);
+    }
+  }
+}
+
+const updateTplPath = path.join(ROOT, 'worldbook', '40-tpl-update.ejs');
+if (fs.existsSync(updateTplPath)) {
+  const updateText = fs.readFileSync(updateTplPath, 'utf8');
+  for (const legacyWord of ['旧事', '潜伏', '显化', '节拍', '脉络', '民生', '/态`', "'态':", "'类':"]) {
+    if (updateText.includes(legacyWord)) {
+      errors.push(`worldbook/40-tpl-update.ejs 后台模板禁止回潮旧 Schema 术语：${legacyWord}`);
     }
   }
 }
