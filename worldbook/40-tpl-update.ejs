@@ -1,29 +1,31 @@
 <%_ if (_hasUpdateOutput) { _%><区域动态更新协议>
-- `/事件/事件助手` 是 `/事件` 下的独立隐藏节点，不出现在 `<status_current_variables>` 中；本条目属于 `OTHER SPECIFIC REQUIREMENTS`，已获授权在 `<UpdateVariable>` 中通过 JSON Patch 维护，不得因未在 `<status_current_variables>` 列出而跳过。本协议与 `/事件/任务情报板`、`/事件/群像助手` 等其他已授权条目各自独立，即使其他条目本轮已写入，本协议命中项也必须纳入本轮变量分析并在同一 `<JSONPatch>` 数组中并行输出、互不覆盖。其中退池归档、补写日期、离场/驻留建档与同日并案都属于后台维护或回看指令，不受“仅按最新正文更新”限制，命中条件时不得因本轮正文未提及而省略；标注条件同步的条目仅在正文实际呈现后输出，正文跳过未写时严禁输出变更。底层 `/事件` 对象已存在，严禁执行 `insert /事件` 或 `replace /事件`，直接操作 `/事件/事件助手` 及其子路径；本协议只维护局部地标自发动态，仅写入 `/事件/事件助手`，严禁写入或同步到 `/新闻`、`/关系列表`、`/任务列表`、`/事件/任务情报板` 或 `/事件/群像助手`，不影响其他规则对常规变量的正常更新。
+- `/事件/事件助手` 是 `/事件` 下的独立隐藏节点，不出现在 `<status_current_variables>` 中；本条目属于 `OTHER SPECIFIC REQUIREMENTS`，已获授权在 `<UpdateVariable>` 中通过 JSON Patch 维护，不要因为没出现在列表里而跳过。本协议与 `/事件/任务情报板`、`/事件/群像助手` 等其他已授权条目相互独立，即使它们本轮已经写入，本协议命中项也必须在同一 `<JSONPatch>` 数组里并行输出，互不覆盖。
+- 移出归档、补写日期、离开或停留后检查建档以及同日合并，都属于后台维护或回看指令，不受“只按最新正文更新”限制，命中条件时不要因为本轮正文没提到而省略；标注“条件同步”的条目只在正文实际写出来后输出，正文跳过没写时严禁输出变更。底层 `/事件` 对象已存在，严禁执行 `insert /事件` 或 `replace /事件`，只操作 `/事件/事件助手` 及其子路径；本协议只管局部地标事件，严禁写入 `/新闻`、`/关系列表`、`/任务列表`、`/事件/任务情报板` 或 `/事件/群像助手`，不影响其他规则正常更新变量。
 <%_ if (_hasRoot && !_isPureCreateTurn) { _%>
 - 当前状态：`/事件/事件助手`<% if (_existingSubContainers.length) { %> 与 <%- _existingSubContainers.join('、') %><% } %> 已存在<% if (_activeKeySummary) { %>（已有键：<%- _activeKeySummary %>）<% } %>；严禁对上述已存在容器执行整块 `insert` 或 `replace`，仅按下方指定子路径操作。
 <%_ } _%>
 <%_ if (_hasAdvanceOrSync) { _%>
-- 演进尺度（现实自运转与真实博弈）：遵循地区常识与因果连贯性，当地机构与居民不是等待 <user> 救援的旁观者，而是会自行采取处置、止损或封锁等措施并承担真实代价；更新 `现状` 时用 60~100 字完整现代白话写清已发生的实体变动、当地机构应对与代价以及当前单一缺口（转为 `余波` 时写明收场结果与留下的新常态），不要使用总结点评句，避免压缩成生硬短语；<user> 遗留后果在未暴露身份时只演变为客观追查、流言或区域戒备，绝不凭空锁定 <user>；严禁未经 <user> 参与就毁灭聚落、杀害已知重要角色或篡改王国级格局，也不代发官方悬赏委托或改写具名角色的个人目标与去向；更新字段时只覆写当前值，不追加过往记录。
+- 自主处理与现实代价：按当地常识和因果逻辑推进。当地机构与居民不是干等 <user> 来救的旁观者，他们会自己想办法处理、止损或封锁，并承担实际代价。更新 `现状` 时用 60~100 字完整现代白话写清实际变化、当地方的处理与代价，以及还没解决的问题（转为 `余波` 时写清最后的结果与留下来的新情况），不要写总结点评句，也不要压成生硬短语。<user> 留下的后果在没有暴露身份时，只能带来追查、传言或局部戒备，不要凭空锁定 <user>。严禁在 <user> 没参与时直接毁掉城镇、杀死已知重要角色或改写国家格局，也不要替公会发布官方委托，或改写具名角色的个人目标和去向。更新字段时只覆盖当前值，不要往后追加旧记录。
 <%_ } _%>
 <%_ if (_captureCandidate || _stayScanCandidate) { _%>
 <%_ const _cand = _captureCandidate || _stayScanCandidate; _%>
-- 建档口径：常规离场与原地驻留大多属于普通日常，未命中条件时默认跳过，不输出任何 `/事件/事件助手` 变更；仅当此前剧情中已明确存在无人干预数天后会继续发酵的客观异常、暗中异动、未解隐患，或 <user> 引发且尚未暴露、无人接管的实质后果，且 <user> 已明确抽身或搁置不再介入时，必须按下方模板静默建档（即使原委托目标已结束，只要现场衍生隐患无人接管且不属于主线、区域词条、`/新闻` 或纯角色私事，仍应建档）。严禁为此改写本轮正文、在正文虚构新异常或重提刚离开的现场；普通日常活动、常规通行、一次性氛围、无后续张力的事项，以及 <user> 仍在持续追查或仅短暂折返准备的情况，一律跳过；<user> 未暴露身份时严禁在记录中指名 <user>；`类别` 五选一（治安=秩序与防务、商贸=货流与物价、日常=设施与生计、势力=组织与法令、异象=异常环境或现象）；`节奏` 三选一（快=约两天后显现变化、中=约三天后显现变化、慢=约六天后缓慢显现）；`现状` 用 60~110 字完整现代白话写明现场已发生的实质异动，以及导致事态违背常理或无法自然收场的核心前提与矛盾点；`动向` 用 35~60 字写明无人干预时事态本身或未知诱因可能如何扩大发酵，以及当地相关方介入排查或处置后的连锁走向，保留开放悬念，不提前虚构具体幕后身份或预写人物台词。
+- 建档规则：平时离开或停留大多是正常日常，没命中条件就默认跳过，不输出任何 `/事件/事件助手` 变更。只有当此前剧情里已经明确存在没人管过几天还会继续扩大的异常情况、隐蔽变动、未解决的隐患，或 <user> 引发但没暴露、没人接手的实际后果，且 <user> 已经明确离开不管或不再插手时，才按下方模板静默建档（即使原委托已经结束，只要现场留下的后续隐患没人接手，且不属于主线、区域词条、`/新闻` 或纯角色私事，仍应建档）。严禁为此改写本轮正文、在正文里编造新异常或重提刚离开的现场。日常活动、正常赶路、一次性氛围、没有后续影响的琐事，以及 <user> 还在继续追查或只是暂时离开做准备的情况，一律跳过；<user> 没暴露身份时严禁在记录里写 <user> 名字。
+  * 字段说明：`类别` 五选一（治安=秩序与防务、商贸=货流与物价、日常=设施与生计、势力=组织与法令、异象=异常环境或现象）；`节奏` 三选一（快=约两天后变化、中=约三天后变化、慢=约六天后变化）；`现状` 用 60~110 字完整现代白话写清现场实际异常，以及让它不合常理或没法自然结束的关键原因；`动向` 用 35~60 字写清没人管时事情本身或未知原因可能怎么继续扩大，以及当地有关人员介入检查或处理后可能带来的连锁变化，保持开放，不要提前虚构幕后身份或提前写台词。
 <%_ if (_captureCandidate && _captureCandidate.isSubSpotLeave) { _%>
-- 离场分岔线索检视（<user> 刚才离开「<%- _cand.fromRawLoc %>」前往「<%- _cand.toRawLoc %>」，同属「<%- _cand.landmark %>」生活圈，建档 `地标` 统一记为「<%- _cand.landmark %>」；本项属于离场回看特例，不受“仅按最新正文更新”限制，仅写入 `<UpdateVariable>`）：回顾前文记忆，按上述建档口径核查刚才离开的现场，命中条件时静默建档。
+- 同城换地点检查（<user> 刚才离开「<%- _cand.fromRawLoc %>」前往「<%- _cand.toRawLoc %>」，同属「<%- _cand.landmark %>」范围，建档 `地标` 统一记为「<%- _cand.landmark %>」；属于回看特例，不受“只按最新正文更新”限制，只写入 `<UpdateVariable>`）：回顾前文记忆，按上面的建档规则检查刚才离开的地方，命中条件时静默建档。
 <%_ } else if (_captureCandidate) { _%>
-- 离地标线索检视（<user> 刚才离开「<%- _cand.landmark %>」，本项属于离地标回看特例，不受“仅按最新正文更新”限制，仅针对该地标，不要为新抵达地点建档）：结合下方摘录与前文记忆，按上述建档口径核查该地标停留期间的情形；命中条件时，即使本轮正文已在新地点且未再提及，也静默建档。
+- 离开地标后检查（<user> 刚才离开「<%- _cand.landmark %>」；属于回看特例，不受“只按最新正文更新”限制，只看这个地标，不要给新到的地方建档）：结合下方摘录与前文记忆，按上面的建档规则检查停留期间的情况；命中条件时，即使本轮正文已在新地点且没再提到，也静默建档。
 <%_ } else { _%>
-- 驻留跳天线索检视（<user> 当前停留在「<%- _cand.landmark %>」且原地跨过数天，本项属于防遗忘回看特例，不受“仅按最新正文更新”限制，仅写入 `<UpdateVariable>`）：结合下方摘录与前文记忆，按上述建档口径核查该地标停留期间的情形；仅当 <user> 已明确搁置不再过问且命中条件时静默建档。
+- 原地过几天检查（<user> 仍停留在「<%- _cand.landmark %>」且原地跨过了几天；属于防遗忘回看特例，不受“只按最新正文更新”限制，只写入 `<UpdateVariable>`）：结合下方摘录与前文记忆，按上面的建档规则检查停留期间的情况；只有当 <user> 已经明确不再插手且命中条件时才静默建档。
 <%_ } _%>
 <%_ if (_isPureCreateTurn && _hasRoot && !_needInitActive) { _%>
   * 本轮只允许新增 `<%- _cand.nextKey %>` 或跳过不写，严禁修改任何已有条目或对已有容器执行整块 `insert`/`replace`。
 <%_ } _%>
 <%_ if (_cand.existingItems.length) { _%>
-  * 该地标已有只读条目（禁止修改、重复建档或衍生续写）：<%- _cand.existingItems.map((e) => `${e.tag ? `「${e.tag}」` : ''}${e.arc || _clip(e.status, 40)}`).join('；') %>；<% if (_cand.usedTags.length) { %>新事件 `类别` 不可选用「<%- _cand.usedTags.join('、') %>」，仅从「<%- _cand.allowedTags.join('、') %>」中选择<% } else { %>新事件应属于与已有条目不同的类别<% } %>，没有其他类别的独立线索时跳过。
+  * 该地标已有只读条目（不要修改、重复建档或接着往下写）：<%- _cand.existingItems.map((e) => `${e.tag ? `「${e.tag}」` : ''}${e.arc || _clip(e.status, 40)}`).join('；') %>；<% if (_cand.usedTags.length) { %>新事件 `类别` 不能选「<%- _cand.usedTags.join('、') %>」，只从「<%- _cand.allowedTags.join('、') %>」里选<% } else { %>新事件应属于和已有条目不同的类别<% } %>，没有其他类别的独立线索就跳过。
 <%_ } _%>
 <%_ if (_cand.otherActiveItems && _cand.otherActiveItems.length) { _%>
-  * 其他地标已有只读条目（禁止修改，严禁将以下已建档事件重复建档到当前地标）：<%- _cand.otherActiveItems.map((e) => `[${e.landmark}] ${e.arc || _clip(e.status, 40)}`).join('；') %>
+  * 其他地标已有只读条目（不要修改，严禁把下面已建档的事件重复建到当前地标）：<%- _cand.otherActiveItems.map((e) => `[${e.landmark}] ${e.arc || _clip(e.status, 40)}`).join('；') %>
 <%_ } _%>
 <%_ if (_captureCandidate && !_captureCandidate.isSubSpotLeave && _prevLocSnippet) { _%>
   * 离开前后摘录：<%- _prevLocSnippet %>
@@ -34,7 +36,7 @@
     - [摘录<%- idx + 1 %>] <%- sn %>
 <%_ }); _%>
 <%_ } _%>
-<%_ const _newEntryVal = { '地标': _cand.landmark, '类别': `<${_cand.allowedTags.join('|')}>`, '节奏': '<快|中|慢>', '状态': '萌芽', '上次推进日': _cand.baseDay, '主题': '<≤24字核心事件主题>', '现状': '<60~110字现代白话，写明现场实质异动以及违背常理或无法自然收场的核心前提与矛盾点>', '动向': '<35~60字无人干预时事态本身或未知诱因的发酵方向及当地相关方介入后的连锁走向，保留开放悬念，不提前虚构幕后身份或台词>' }; _%>
+<%_ const _newEntryVal = { '地标': _cand.landmark, '类别': `<${_cand.allowedTags.join('|')}>`, '节奏': '<快|中|慢>', '状态': '萌芽', '上次推进日': _cand.baseDay, '主题': '<≤24字核心事件主题>', '现状': '<60~110字现代白话，写清现场实际异常，以及让它不合常理或没法自然结束的关键原因>', '动向': '<35~60字无人干预时事情本身或未知原因的扩大方向及当地人员介入后的连锁变化，保持开放，不提前虚构幕后身份或台词>' }; _%>
 <%_ if (_needInitRoot) { _%>
   * 首次建档必须单条原子创建根对象：`<%- _fmtPatch({ op: _rootInitOp, path: '/事件/事件助手', value: { '活跃': { [_cand.nextKey]: _newEntryVal } } }) %>`
 <%_ } else if (_needInitActive) { _%>
@@ -45,15 +47,15 @@
 <%_ } _%>
 <%_ if (_mergeCandidate) { _%>
 <%_ const _me = _mergeCandidate.entry; const _mp = `/事件/事件助手/活跃/${_escPtr(_me.rawKey)}`; _%>
-- 同日地标并案检视（<user> 刚才离开「<%- _mergeCandidate.fromRawLoc %>」前往「<%- _mergeCandidate.toRawLoc %>」；「<%- _mergeCandidate.landmark %>」当日已有未发酵条目 `<%- _me.rawKey %>`，同地标当日不再新开槽位；本项属于离场回看特例，不受“仅按最新正文更新”限制，仅写入 `<UpdateVariable>`，严禁改写本轮正文或提前推进状态）：
+- 同日事件合并检查（<user> 刚才离开「<%- _mergeCandidate.fromRawLoc %>」前往「<%- _mergeCandidate.toRawLoc %>」；「<%- _mergeCandidate.landmark %>」当天已有还没推进的条目 `<%- _me.rawKey %>`，同一地标当天不再新开槽位；属于回看特例，不受“只按最新正文更新”限制，只写入 `<UpdateVariable>`，严禁改写本轮正文或提前推进状态）：
   * 现有当日条目 `<%- _me.rawKey %>`（类别：<%- _me.tag || '未分类' %>｜主题：<%- _me.arc %>｜现状：<%- _me.status %><% if (_me.trend) { %>｜动向：<%- _me.trend %><% } %>）
 <%_ const _mSnip = _mergeCandidate.isSubSpotLeave ? _mergeSnippet : _prevLocSnippet; if (_mSnip) { _%>
   * 离开前后摘录：<%- _mSnip %>
 <%_ } _%>
-  * 仅当刚才离开的现场发生了与该条目同源的连环扩大，或出现了明显更重大、无人干预数天后会发酵的新隐患且 <user> 已抽身离开时，必须纳入本轮变量分析并原地补充合并下方字段，不得因本轮正文未提及而省略（保留已有核心事实并补入新增重点，仅改动下方三项、保持 `状态` 仍为 `萌芽` 不推进、不新建条目也不修改 `上次推进日`/`地标`，<user> 未暴露身份时严禁指名 <user>）；普通日常、重复琐事或无明显新进展时跳过：
+  * 只有当刚才离开的现场出现了和该条目相关的连环扩大，或明显更重大、没人管过几天会继续扩大的新隐患，且 <user> 已经离开不管时，才必须在原条目里补充合并下面三项（不要因为本轮正文没提到而省略；保留原有关键事实并补入新重点，只改下面三项、保持 `状态` 仍是 `萌芽` 不推进、不新建条目也不改 `上次推进日`/`地标`；<user> 没暴露身份时严禁写 <user> 名字）；普通日常、重复琐事或没有明显新变化时跳过：
     - `<%- _fmtPatch({ op: _me.hasArcKey ? 'replace' : 'insert', path: `${_mp}/主题`, value: '<≤24字补充合并后的核心事件主题>' }) %>`
-    - `<%- _fmtPatch({ op: _me.hasStatusKey ? 'replace' : 'insert', path: `${_mp}/现状`, value: '<60~110字现代白话，合并当日原有异常与新增的核心矛盾事实>' }) %>`
-    - `<%- _fmtPatch({ op: _me.hasTrendKey ? 'replace' : 'insert', path: `${_mp}/动向`, value: '<35~60字合并后的发酵方向与当地相关方介入后的连锁走向，保留开放悬念，不提前虚构幕后身份或台词>' }) %>`
+    - `<%- _fmtPatch({ op: _me.hasStatusKey ? 'replace' : 'insert', path: `${_mp}/现状`, value: '<60~110字现代白话，合并当天原有异常和新增的关键原因>' }) %>`
+    - `<%- _fmtPatch({ op: _me.hasTrendKey ? 'replace' : 'insert', path: `${_mp}/动向`, value: '<35~60字合并后的扩大方向与当地人员介入后的连锁变化，保持开放，不提前虚构幕后身份或台词>' }) %>`
 <%_ } _%>
 <%_ if (_dateRepairList.length) { _%>
 - 缺失推进日期补写（属于后台维护指令，不受“仅按最新正文更新”限制；以下条目缺少 `上次推进日`，即使本轮正文未提及也必须纳入本轮变量分析并仅补写当前世界日期作为计时锚点，不要推进状态或改写正文）：
@@ -63,55 +65,55 @@
 <%_ } _%>
 <%_ if (_localEvolveItem) { _%>
 <%_ const _lep = `/事件/事件助手/活跃/${_escPtr(_localEvolveItem.rawKey)}`; _%>
-- 本轮当地续写条件同步（仅当本轮正文实际呈现该地标事态的新变化时输出以下 Patch，未呈现时整段跳过）：
+- 本轮当地续写条件同步（仅当本轮正文实际写出了该地标的新变化时输出下方 Patch，没写就整段跳过）：
   * `<%- _localEvolveItem.rawKey %>`（地标：<%- _localEvolveItem.landmark %>｜`<%- _localEvolveItem.state %>` → `<%- _localEvolveItem.nextState %>`｜主题：<%- _localEvolveItem.arc %>｜已过 <%- _localEvolveItem.effDays %> 天）：
     - `<%- _fmtPatch({ op: _localEvolveItem.hasStateKey ? 'replace' : 'insert', path: `${_lep}/状态`, value: _localEvolveItem.nextState }) %>`
     - `<%- _fmtPatch({ op: _localEvolveItem.hasLastDayKey ? 'replace' : 'insert', path: `${_lep}/上次推进日`, value: _currentDay || '<当前世界日期>' }) %>`
     - `<%- _fmtPatch({ op: _localEvolveItem.hasRevealedKey ? 'replace' : 'insert', path: `${_lep}/已显现`, value: true }) %>`
-    - `<%- _fmtPatch({ op: _localEvolveItem.hasStatusKey ? 'replace' : 'insert', path: `${_lep}/现状`, value: _localEvolveItem.nextState === '余波' ? '<60~100字现代白话，按本轮正文呈现的内容写清收场结果、相应代价与留下的新常态>' : '<60~100字现代白话，按本轮正文呈现的内容写清实体变动、当地应对与代价以及当前单一缺口>' }) %>`
+    - `<%- _fmtPatch({ op: _localEvolveItem.hasStatusKey ? 'replace' : 'insert', path: `${_lep}/现状`, value: _localEvolveItem.nextState === '余波' ? '<60~100字现代白话，按本轮正文内容写清最后的结果、代价与留下来的新情况>' : '<60~100字现代白话，按本轮正文内容写清实际变化、当地处理与代价，以及还没解决的问题>' }) %>`
 <%_ if (_localEvolveItem.hasTrendKey) { _%>
     - `<%- _fmtPatch({ op: 'remove', path: `${_lep}/动向` }) %>`
 <%_ } _%>
 <%_ } _%>
 <%_ if (_regionEvolveItem) { _%>
 <%_ const _rep = `/事件/事件助手/活跃/${_escPtr(_regionEvolveItem.rawKey)}`; _%>
-- 本轮周边风声续写条件同步（仅当本轮正文实际提及该远方风声时输出以下 Patch，未提及时整段跳过；保持 `已显现: false`，为后续重返现场留出目击机会）：
+- 本轮周边消息续写条件同步（仅当本轮正文实际提到这段远方消息时输出下方 Patch，没提就整段跳过；保持 `已显现: false`，给以后回到现场留出亲眼看到的机会）：
   * `<%- _regionEvolveItem.rawKey %>`（地标：<%- _regionEvolveItem.landmark %>｜`<%- _regionEvolveItem.state %>` → `<%- _regionEvolveItem.nextState %>`｜主题：<%- _regionEvolveItem.arc %>｜已过 <%- _regionEvolveItem.effDays %> 天）：
     - `<%- _fmtPatch({ op: _regionEvolveItem.hasStateKey ? 'replace' : 'insert', path: `${_rep}/状态`, value: _regionEvolveItem.nextState }) %>`
     - `<%- _fmtPatch({ op: _regionEvolveItem.hasLastDayKey ? 'replace' : 'insert', path: `${_rep}/上次推进日`, value: _currentDay || '<当前世界日期>' }) %>`
     - `<%- _fmtPatch({ op: _regionEvolveItem.hasRevealedKey ? 'replace' : 'insert', path: `${_rep}/已显现`, value: false }) %>`
-    - `<%- _fmtPatch({ op: _regionEvolveItem.hasStatusKey ? 'replace' : 'insert', path: `${_rep}/现状`, value: _regionEvolveItem.nextState === '余波' ? '<60~100字现代白话，按本轮正文提及的风声写清收场结果、相应代价与留下的新常态>' : '<60~100字现代白话，按本轮正文提及的风声写清实体变动、当地应对与代价以及当前单一缺口>' }) %>`
+    - `<%- _fmtPatch({ op: _regionEvolveItem.hasStatusKey ? 'replace' : 'insert', path: `${_rep}/现状`, value: _regionEvolveItem.nextState === '余波' ? '<60~100字现代白话，按本轮正文提到的消息写清最后的结果、代价与留下来的新情况>' : '<60~100字现代白话，按本轮正文提到的消息写清实际变化、当地处理与代价，以及还没解决的问题>' }) %>`
 <%_ if (_regionEvolveItem.hasTrendKey) { _%>
     - `<%- _fmtPatch({ op: 'remove', path: `${_rep}/动向` }) %>`
 <%_ } _%>
 <%_ } _%>
 <%_ if (_localSyncList.length) { _%>
-- 当地事件被动按需同步（不自动推进状态、不主动推动剧情；仅当本轮正文因 <user> 主动追查介入或现场情况实际变化产生实质进展时输出下方 Patch，没有实质进展时整段跳过；已彻底处置、截断源头或完全平息时，直接将 `状态` 改为 `"余波"`；中途放弃时记录最新现状与当前推进日，后续满周期再按新起点继续演进）：
+- 当地事件被动按需同步（不自动推进状态、不主动推剧情；只有当本轮正文因 <user> 主动追查介入或现场实际变化产生了实质进展时才输出下方 Patch，没有进展就整段跳过；已彻底处理、截断源头或完全平息时，直接把 `状态` 改为 `"余波"`；中途放弃时记录最新情况和当前日期，过满周期再从新起点继续算）：
 <%_ _localSyncList.forEach((e) => { const _sp = `/事件/事件助手/活跃/${_escPtr(e.rawKey)}`; _%>
   * `<%- e.rawKey %>`（地标：<%- e.landmark %>｜当前状态：`<%- e.state %>`｜主题：<%- e.arc %>｜现状：<%- e.status %>）：
     - `<%- _fmtPatch({ op: e.hasStateKey ? 'replace' : 'insert', path: `${_sp}/状态`, value: e.state === '发展' ? '<发展|余波>' : '<萌芽|发展|余波>' }) %>`
     - `<%- _fmtPatch({ op: e.hasLastDayKey ? 'replace' : 'insert', path: `${_sp}/上次推进日`, value: _currentDay || '<当前世界日期>' }) %>`
-    - `<%- _fmtPatch({ op: e.hasStatusKey ? 'replace' : 'insert', path: `${_sp}/现状`, value: '<60~100字现代白话，写清最新现场态势与处置进展>' }) %>`
+    - `<%- _fmtPatch({ op: e.hasStatusKey ? 'replace' : 'insert', path: `${_sp}/现状`, value: '<60~100字现代白话，写清最新现场情况与处理进展>' }) %>`
 <%_ if (e.hasTrendKey) { _%>
     - `<%- _fmtPatch({ op: 'remove', path: `${_sp}/动向` }) %>`
 <%_ } _%>
 <%_ if (!e.revealed) { _%>
-    - 显现标记（独立判定：只要本轮正文已经呈现或解决该事件就必须输出，即使没有实质进展跳过了上方 Patch 也不可省略；未呈现时跳过并保留 `false`）：`<%- _fmtPatch({ op: e.hasRevealedKey ? 'replace' : 'insert', path: `${_sp}/已显现`, value: true }) %>`
+    - 显现标记（单独判断：只要本轮正文已经写出或解决了该事件就必须输出，即使没有新进展跳过了上面几条也不要漏掉；没写出来时跳过并保留 `false`）：`<%- _fmtPatch({ op: e.hasRevealedKey ? 'replace' : 'insert', path: `${_sp}/已显现`, value: true }) %>`
 <%_ } _%>
 <%_ }); _%>
 <%_ } _%>
 <%_ if (_standaloneRevealList.length) { _%>
-- 现场显现条件同步（仅当本轮正文实际呈现对应客观变化时输出，未呈现时跳过并保留 `false`）：
+- 现场显现条件同步（仅当本轮正文实际写出了对应变化时输出，没写就跳过并保留 `false`）：
 <%_ _standaloneRevealList.forEach((e) => { _%>
   * `<%- e.rawKey %>`：`<%- _fmtPatch({ op: e.hasRevealedKey ? 'replace' : 'insert', path: `/事件/事件助手/活跃/${_escPtr(e.rawKey)}/已显现`, value: true }) %>`
 <%_ }); _%>
 <%_ } _%>
 <%_ if (_unfreezeArchiveItem) { _%>
-- 当地过往痕迹呈现条件同步（仅当本轮正文实际呈现该地标的过往痕迹时输出下方 Patch 清除标记，该记录继续保留在 `/事件/事件助手/历史` 中；正文跳过未写时严禁输出）：
+- 当地过往痕迹呈现条件同步（仅当本轮正文实际写出了该地标的过往痕迹时输出下方 Patch 清除标记，这条记录继续留在 `/事件/事件助手/历史` 里；正文跳过没写时严禁输出）：
   * `[<%- _unfreezeArchiveItem.landmark %>]`：`<%- _fmtPatch({ op: 'remove', path: `/事件/事件助手/历史/${_unfreezeArchiveItem.idx}/未目击` }) %>`
 <%_ } _%>
 <%_ if (_retireList.length) { _%>
-- 结案退池、历史沉淀与地标冷却（属于后台维护指令，不受“仅按最新正文更新”限制，仅静默归档，严禁在正文重提、播报或通过旁人复述以下已结案事件；即使本轮正文未提及，也必须纳入本轮变量分析并在 `<JSONPatch>` 中完整输出下方 Patch 释放名额）：
+- 结束移出、写入历史与地标冷却（属于后台维护指令，不受“只按最新正文更新”限制，只做静默归档，严禁在正文重提、播报或借旁人复述下面已结束的事件；即使本轮正文没提到，也必须在 `<JSONPatch>` 里完整输出下方 Patch 腾出空位）：
 <%_ _retireList.forEach((e) => { _%>
   * `<%- e.rawKey %>`：`<%- _fmtPatch({ op: 'remove', path: `/事件/事件助手/活跃/${_escPtr(e.rawKey)}` }) %>`
 <%_ }); _%>

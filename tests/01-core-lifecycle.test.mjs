@@ -50,7 +50,7 @@ test('空闲同地标停留、首轮无前楼快照与仅含过期冷却时严�
   ];
   assert.deepEqual(renderWorldbook({ statData: s0SameSpot, chat: chatSameSpot }), { plot: '', update: '' });
 
-  // 同城切换不同子地点：触发离场分岔线索检视，且建档地标仍归并锁定城镇名
+  // 同城切换不同子地点：触发同城换地点检查，且建档地标仍归并锁定城镇名
   const chatSubSpot = [
     makeFloorMsg({ isUser: false, mes: '酒馆很安静。', statData: s0 }),
     makeFloorMsg({ isUser: true, mes: '我去公会看看。' }),
@@ -60,8 +60,8 @@ test('空闲同地标停留、首轮无前楼快照与仅含过期冷却时严�
   ];
   const subSpotRes = renderWorldbook({ statData: s1, chat: chatSubSpot });
   assert.equal(subSpotRes.plot, '');
-  assert.match(subSpotRes.update, /离场分岔线索检视/);
-  assert.match(subSpotRes.update, /同属「红丘省-红叶镇」生活圈/);
+  assert.match(subSpotRes.update, /同城换地点检查/);
+  assert.match(subSpotRes.update, /同属「红丘省-红叶镇」范围/);
   assert.match(subSpotRes.update, /"地标":"红丘省-红叶镇"/);
 
   // 仅含过期冷却：绝不单独唤醒 update
@@ -77,7 +77,7 @@ test('离开具体地标当轮原子建根捕获，并严格验证 swipe / conti
   const subSpotState = makeBaseState('复兴纪元488年-1月-2日', '红丘省-东北大道-赤叶林带东段-北岔口');
   const leftState = makeBaseState('复兴纪元488年-1月-2日', '红丘省-红叶镇-镇口');
 
-  // 1) 同地标内部从缓坡走到北岔口：触发同地标离场分岔线索检视，地标仍归并锁定林带主名
+  // 1) 同地标内部从缓坡走到北岔口：触发同地标同城换地点检查，地标仍归并锁定林带主名
   const chatSameForest = [
     makeFloorMsg({ isUser: false, mes: '坡道有薄霜。', statData: prevState }),
     makeFloorMsg({ isUser: true, mes: '往北岔口走几步看看。' }),
@@ -86,7 +86,7 @@ test('离开具体地标当轮原子建根捕获，并严格验证 swipe / conti
   ];
   const subForestRes = renderWorldbook({ statData: subSpotState, chat: chatSameForest });
   assert.equal(subForestRes.plot, '');
-  assert.match(subForestRes.update, /离场分岔线索检视/);
+  assert.match(subForestRes.update, /同城换地点检查/);
   assert.match(subForestRes.update, /"地标":"红丘省-赤叶林带东段"/);
 
   // 2) 真正离开林带进入红叶镇（含连续两条用户消息与隐藏标签噪声）：触发首次原子建根捕获，并准确提取公开摘录、剥离思维链/样式/变量块
@@ -103,7 +103,7 @@ test('离开具体地标当轮原子建根捕获，并严格验证 swipe / conti
   ];
   const leftRes = renderWorldbook({ statData: leftState, chat: chatLeft });
   assert.equal(leftRes.plot, '');
-  assert.match(leftRes.update, /离地标线索检视/);
+  assert.match(leftRes.update, /离开地标后检查/);
   assert.match(leftRes.update, /离开前后摘录：\[离开前\] 在林带发现奇怪痕迹/);
   assert.match(leftRes.update, /\[<user>动向\] 不管了，继续赶路去红叶镇。/);
   assert.match(leftRes.update, /\[移动后\] 车队抵达红叶镇口/);
@@ -112,8 +112,8 @@ test('离开具体地标当轮原子建根捕获，并严格验证 swipe / conti
   assert.match(leftRes.update, /"op":"insert","path":"\/事件\/事件助手"/);
   assert.match(leftRes.update, /"上次推进日":"复兴纪元488年-1月-2日","主题":.*"现状":.*"动向":/);
   assert.doesNotMatch(leftRes.update, /"已显现":true/);
-  assert.match(leftRes.update, /严禁写入或同步到 `\/新闻`/);
-  assert.match(leftRes.update, /未暴露身份时严禁在记录中指名 <user>/);
+  assert.match(leftRes.update, /严禁写入 `\/新闻`/);
+  assert.match(leftRes.update, /没暴露身份时严禁在记录里写 <user> 名字/);
 
   // 3) swipe / 未 pop 尾楼的 regenerate 原地重生成：跳过目标楼，并将整份 _sd 对齐至重 roll 前基线（旧草稿即便已建根也不会污染）
   const nextTownState = makeBaseState('复兴纪元488年-1月-2日', '红丘省-白石村', {
@@ -171,7 +171,7 @@ test('活跃池满 6 槽、4 天冷却、离地捕获优先于后台演化与子
   });
   assert.equal(renderWorldbook({ statData: cdState, chat: buildChat(cdState) }).update, '');
 
-  // 3) 跨城离开当轮存在同省到期项时：离地标捕获优先，绝不挤丢唯一建档窗口；次轮无跨城时再触发同省周边城镇风声续写（外省躺平不白演）
+  // 3) 跨城离开当轮存在同省到期项时：离地标捕获优先，绝不挤丢唯一建档窗口；次轮无跨城时再触发同省周边城镇消息续写（外省躺平不白演）
   const mutexState = curBase({
     活跃: {
       evt_01: { 地标: '红丘省-黑松谷', 状态: '萌芽', 主题: '矿脉异动', 现状: '谷口有异常足迹', 上次推进日: '复兴纪元488年-1月-1日' },
@@ -179,23 +179,23 @@ test('活跃池满 6 槽、4 天冷却、离地捕获优先于后台演化与子
     },
   });
   const captureFirstRes = renderWorldbook({ statData: mutexState, chat: buildChat(mutexState) });
-  assert.match(captureFirstRes.update, /离地标线索检视/);
+  assert.match(captureFirstRes.update, /离开地标后检查/);
   assert.match(captureFirstRes.update, /"类别":"<治安\|商贸\|日常\|势力\|异象>"/);
   assert.match(captureFirstRes.update, /"节奏":"<快\|中\|慢>"/);
-  assert.doesNotMatch(captureFirstRes.update, /本轮周边风声续写条件同步/);
+  assert.doesNotMatch(captureFirstRes.update, /本轮周边消息续写条件同步/);
 
   const nonLeaveChat = [
     makeFloorMsg({ isUser: false, mes: '已在红叶镇落脚。', statData: mutexState }),
     makeFloorMsg({ isUser: true, mes: '在旅店里歇着。' }),
   ];
   const mutexRes = renderWorldbook({ statData: mutexState, chat: nonLeaveChat });
-  assert.match(mutexRes.plot, /周边城镇风声续写/);
-  assert.match(mutexRes.update, /本轮周边风声续写条件同步/);
+  assert.match(mutexRes.plot, /周边城镇消息续写/);
+  assert.match(mutexRes.update, /本轮周边消息续写条件同步/);
   assert.match(mutexRes.update, /`evt_01`.*`萌芽` → `发展`/);
   assert.match(mutexRes.update, /"op":"replace","path":"\/事件\/事件助手\/活跃\/evt_01\/状态","value":"发展"/);
   assert.match(mutexRes.update, /"op":"insert","path":"\/事件\/事件助手\/活跃\/evt_01\/已显现","value":false/);
   assert.doesNotMatch(mutexRes.update, /`evt_02`.*→/);
-  assert.doesNotMatch(mutexRes.update, /离地标线索检视/);
+  assert.doesNotMatch(mutexRes.update, /离开地标后检查/);
 });
 
 test('重返同地标以果代因显现且不泄露状态词；同地标冻结跳态、3~4字词2-gram命中被动同步、余波目击不冗余同步', () => {
@@ -403,7 +403,7 @@ test('同地标闲聊不误扫、原地跳天 >=2 天精准触发驻留跳天检
   assert.deepEqual(renderWorldbook({ statData: townDay3, chat: buildIdleChat(5) }), { plot: '', update: '' });
   assert.deepEqual(renderWorldbook({ statData: townDay3, chat: buildIdleChat(10) }), { plot: '', update: '' });
 
-  // 2) 同地标原地跳 >=2 天：触发驻留跳天线索检视，采集近期同地标公开摘录，并支持 swipe / regenerate 幂等
+  // 2) 同地标原地跳 >=2 天：触发原地过几天检查，采集近期同地标公开摘录，并支持 swipe / regenerate 幂等
   const buildJumpChat = (curSd = townDay3, prevSd = townDay1) => [
     makeFloorMsg({ isUser: false, mes: 'AI第1轮在广场注意到异常。', statData: prevSd }),
     makeFloorMsg({ isUser: true, mes: '在旅店连睡两天。' }),
@@ -413,12 +413,12 @@ test('同地标闲聊不误扫、原地跳天 >=2 天精准触发驻留跳天检
   const jumpChat = buildJumpChat();
   const jumpRes = renderWorldbook({ statData: townDay3, chat: jumpChat });
   assert.equal(jumpRes.plot, '');
-  assert.match(jumpRes.update, /驻留跳天线索检视/);
+  assert.match(jumpRes.update, /原地过几天检查/);
   assert.match(jumpRes.update, /\[摘录1\] AI第1轮在广场注意到异常。[\s\S]*\[摘录2\] 两天后清晨醒来。/);
   assert.match(jumpRes.update, /红丘省-红叶镇/);
   assert.match(jumpRes.update, /"op":"insert","path":"\/事件\/事件助手"/);
   assert.match(jumpRes.update, /"动向":/);
-  assert.doesNotMatch(jumpRes.update, /离地标线索检视/);
+  assert.doesNotMatch(jumpRes.update, /离开地标后检查/);
 
   const jumpSwipe = [...jumpChat, makeFloorMsg({ isUser: false, mes: '旧AI回复', statData: townDay3 })];
   assert.equal(renderWorldbook({ statData: townDay3, chat: jumpSwipe, generateType: 'swipe' }).update, jumpRes.update);
@@ -433,10 +433,10 @@ test('同地标闲聊不误扫、原地跳天 >=2 天精准触发驻留跳天检
 
   const cityD1 = makeBaseState('复兴纪元488年-1月-1日', '红叶省城');
   const cityD3 = makeBaseState('复兴纪元488年-1月-3日', '红叶省城');
-  assert.match(renderWorldbook({ statData: cityD3, chat: buildJumpChat(cityD3, cityD1) }).update, /驻留跳天线索检视/);
+  assert.match(renderWorldbook({ statData: cityD3, chat: buildJumpChat(cityD3, cityD1) }).update, /原地过几天检查/);
 
   assert.deepEqual(renderWorldbook({ statData: townDay3, chat: buildJumpChat(townDay3, regionDay1) }), { plot: '', update: '' });
-  assert.match(renderWorldbook({ statData: regionDay3, chat: buildJumpChat(regionDay3, townDay1) }).update, /离地标线索检视/);
+  assert.match(renderWorldbook({ statData: regionDay3, chat: buildJumpChat(regionDay3, townDay1) }).update, /离开地标后检查/);
 
   // 4) 单城已有 1 槽排除已用类、满 2 槽/冷却中/满 6 槽严格静音
   const hasOneLocalActive = makeBaseState('复兴纪元488年-1月-3日', '红丘省-红叶镇-广场', {
@@ -445,9 +445,9 @@ test('同地标闲聊不误扫、原地跳天 >=2 天精准触发驻留跳天检
     },
   });
   const secondScanRes = renderWorldbook({ statData: hasOneLocalActive, chat: buildJumpChat(hasOneLocalActive, townDay1) });
-  assert.match(secondScanRes.update, /驻留跳天线索检视/);
-  assert.match(secondScanRes.update, /该地标已有只读条目（禁止修改、重复建档或衍生续写）：「治安」失窃/);
-  assert.match(secondScanRes.update, /不可选用「治安」/);
+  assert.match(secondScanRes.update, /原地过几天检查/);
+  assert.match(secondScanRes.update, /该地标已有只读条目（不要修改、重复建档或接着往下写）：「治安」失窃/);
+  assert.match(secondScanRes.update, /不能选「治安」/);
   assert.match(secondScanRes.update, /"类别":"<商贸\|日常\|势力\|异象>"/);
   assert.doesNotMatch(secondScanRes.update, /演进尺度/);
 
@@ -480,7 +480,7 @@ test('同地标闲聊不误扫、原地跳天 >=2 天精准触发驻留跳天检
   // 5) 兄弟插件常态不阻断；同省到期续写与驻留跳天严格互斥
   const siblingBusy = makeBaseState('复兴纪元488年-1月-3日', '红丘省-红叶镇-广场');
   siblingBusy.事件.任务情报板 = { 版本: 1, 区域: '风车镇', 待重扫: true };
-  assert.match(renderWorldbook({ statData: siblingBusy, chat: buildJumpChat(siblingBusy, townDay1) }).update, /驻留跳天线索检视/);
+  assert.match(renderWorldbook({ statData: siblingBusy, chat: buildJumpChat(siblingBusy, townDay1) }).update, /原地过几天检查/);
 
   const dueSameProv = makeBaseState('复兴纪元488年-1月-10日', '红丘省-红叶镇-广场', {
     活跃: {
@@ -489,9 +489,9 @@ test('同地标闲聊不误扫、原地跳天 >=2 天精准触发驻留跳天检
   });
   const duePrev = makeBaseState('复兴纪元488年-1月-8日', '红丘省-红叶镇-广场', dueSameProv.事件.事件助手);
   const dueRes = renderWorldbook({ statData: dueSameProv, chat: buildJumpChat(dueSameProv, duePrev) });
-  assert.match(dueRes.plot, /周边城镇风声续写/);
-  assert.match(dueRes.update, /本轮周边风声续写条件同步/);
-  assert.doesNotMatch(dueRes.update, /驻留跳天线索检视/);
+  assert.match(dueRes.plot, /周边城镇消息续写/);
+  assert.match(dueRes.update, /本轮周边消息续写条件同步/);
+  assert.doesNotMatch(dueRes.update, /原地过几天检查/);
 });
 
 test('三档统一客观时钟（快2/中3/慢6天）× 懒加载当轮续写：同省续写、外省0 Token躺平、满6槽腾槽与分档超期全覆盖', () => {
@@ -510,8 +510,8 @@ test('三档统一客观时钟（快2/中3/慢6天）× 懒加载当轮续写：
 
   const fastOff2d = makeBaseState('复兴纪元488年-1月-3日', '红丘省-红叶镇', fastOff1d.事件.事件助手);
   const fastOff2dRes = renderWorldbook({ statData: fastOff2d, chat: stayChat(fastOff2d) });
-  assert.match(fastOff2dRes.plot, /周边城镇风声续写/);
-  assert.match(fastOff2dRes.update, /本轮周边风声续写条件同步[\s\S]*`evt_01`/);
+  assert.match(fastOff2dRes.plot, /周边城镇消息续写/);
+  assert.match(fastOff2dRes.update, /本轮周边消息续写条件同步[\s\S]*`evt_01`/);
 
   const slowOff5d = makeBaseState('复兴纪元488年-1月-6日', '红丘省-红叶镇', {
     活跃: {
@@ -521,7 +521,7 @@ test('三档统一客观时钟（快2/中3/慢6天）× 懒加载当轮续写：
   assert.deepEqual(renderWorldbook({ statData: slowOff5d, chat: stayChat(slowOff5d) }), { plot: '', update: '' });
 
   const slowOff6d = makeBaseState('复兴纪元488年-1月-7日', '红丘省-红叶镇', slowOff5d.事件.事件助手);
-  assert.match(renderWorldbook({ statData: slowOff6d, chat: stayChat(slowOff6d) }).update, /本轮周边风声续写条件同步[\s\S]*`evt_01`/);
+  assert.match(renderWorldbook({ statData: slowOff6d, chat: stayChat(slowOff6d) }).update, /本轮周边消息续写条件同步[\s\S]*`evt_01`/);
 
   // 1b) 外省事件彻底 +0 Token 躺平不白演戏（未超期前完全静默）
   const farProvSd = makeBaseState('复兴纪元488年-1月-10日', '红丘省-红叶镇', {
@@ -544,7 +544,7 @@ test('三档统一客观时钟（快2/中3/慢6天）× 懒加载当轮续写：
   assert.match(localAdvRes.plot, /当地动态续写/);
   assert.match(localAdvRes.plot, /2~4 句/);
   assert.match(localAdvRes.update, /本轮当地续写条件同步/);
-  assert.match(localAdvRes.update, /仅当本轮正文实际呈现该地标事态的新变化时输出以下 Patch，未呈现时整段跳过/);
+  assert.match(localAdvRes.update, /仅当本轮正文实际写出了该地标的新变化时输出下方 Patch，没写就整段跳过/);
   assert.match(localAdvRes.update, /`evt_01`.*`萌芽` → `发展`/);
   assert.match(localAdvRes.update, /"op":"replace","path":"\/事件\/事件助手\/活跃\/evt_01\/已显现","value":true/);
 
@@ -698,8 +698,8 @@ test('单城双槽与同城分类互斥：离地补槽排除已用类、重复�
       makeFloorMsg({ isUser: true, mes: '逛逛。' }),
     ],
   });
-  assert.match(leaveOneRes.update, /离地标线索检视/);
-  assert.match(leaveOneRes.update, /不可选用「治安」/);
+  assert.match(leaveOneRes.update, /离开地标后检查/);
+  assert.match(leaveOneRes.update, /不能选「治安」/);
   assert.match(leaveOneRes.update, /"类别":"<商贸\|日常\|势力\|异象>"/);
 
   // 1b) 缺「类别」存量条目：允许补建第 2 槽并保留主题提示防重，不输出空「」
@@ -718,8 +718,8 @@ test('单城双槽与同城分类互斥：离地补槽排除已用类、重复�
       makeFloorMsg({ isUser: true, mes: '逛逛。' }),
     ],
   });
-  assert.match(untaggedRes.update, /该地标已有只读条目（禁止修改、重复建档或衍生续写）：老旧线头/);
-  assert.match(untaggedRes.update, /属于与已有条目不同的类别/);
+  assert.match(untaggedRes.update, /该地标已有只读条目（不要修改、重复建档或接着往下写）：老旧线头/);
+  assert.match(untaggedRes.update, /属于和已有条目不同的类别/);
   assert.doesNotMatch(untaggedRes.update, /「」/);
 
   // 1c) 上一地标正值本轮余波结案写冷却：绝不立刻在同一轮再补建新槽
@@ -739,7 +739,7 @@ test('单城双槽与同城分类互斥：离地补槽排除已用类、重复�
     ],
   });
   assert.match(closingRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
-  assert.doesNotMatch(closingRes.update, /离地标线索检视/);
+  assert.doesNotMatch(closingRes.update, /离开地标后检查/);
 
   // 1d) 刚离开地标当轮触发满池腾槽归档（满 6 槽且余波未显现满 7 天）：同轮拦截复抓，避免一边归档一边再建同类新案
   const prevEarlyArch = makeBaseState('复兴纪元488年-1月-8日', '红丘省-白石村', {
@@ -763,7 +763,7 @@ test('单城双槽与同城分类互斥：离地补槽排除已用类、重复�
     ],
   });
   assert.match(earlyLeaveRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
-  assert.doesNotMatch(earlyLeaveRes.update, /离地标线索检视/);
+  assert.doesNotMatch(earlyLeaveRes.update, /离开地标后检查/);
 
   // 2) 同城重复类自动清理（含跨省同名地标 normalClose 双写冷却、elapsedDays===null 稳定排序、退池防误删存活新项）
   const crossProvCloseSd = makeBaseState('复兴纪元488年-1月-5日', '红丘省-红叶镇', {
@@ -922,5 +922,5 @@ test('单城双槽与同城分类互斥：离地补槽排除已用类、重复�
   ];
   const stayDupRes = renderWorldbook({ statData: stayDupSd, chat: stayDupChat });
   assert.match(stayDupRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_02"/);
-  assert.doesNotMatch(stayDupRes.update, /驻留跳天线索检视/);
+  assert.doesNotMatch(stayDupRes.update, /原地过几天检查/);
 });

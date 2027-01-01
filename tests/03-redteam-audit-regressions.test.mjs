@@ -28,7 +28,7 @@ test('原卡真实多级地理路径：主城 6 层路径不切碎、含子点�
     ],
   };
 
-  // 1) 主城 6 层换街区/换店铺触发离场分岔线索检视，但建档地标严格锁定艾瑟嘉德，绝不切碎成街区或店铺名
+  // 1) 主城 6 层换街区/换店铺触发同城换地点检查，但建档地标严格锁定艾瑟嘉德，绝不切碎成街区或店铺名
   const sA = makeSd('复兴纪元488年-1月-2日', '阿斯塔利亚大陆东部-奥古斯提姆帝国-艾瑟尼亚省-艾瑟嘉德-上城区-白鸽酒馆');
   const sB = makeSd('复兴纪元488年-1月-2日', '阿斯塔利亚大陆东部-奥古斯提姆帝国-艾瑟尼亚省-艾瑟嘉德-铁匠街-红砧铁匠铺');
   const sameCityRes = renderWorldbook({
@@ -42,7 +42,7 @@ test('原卡真实多级地理路径：主城 6 层路径不切碎、含子点�
     ],
   });
   assert.equal(sameCityRes.plot, '');
-  assert.match(sameCityRes.update, /离场分岔线索检视/);
+  assert.match(sameCityRes.update, /同城换地点检查/);
   assert.match(sameCityRes.update, /"地标":"艾瑟尼亚省-艾瑟嘉德"/);
 
   // 2) 含子节点的白石镇与无父级独立城邦自由港不瘫痪（离开白石镇去艾瑟嘉德正常捕获 艾瑟尼亚省-白石镇）
@@ -57,7 +57,7 @@ test('原卡真实多级地理路径：主城 6 层路径不切碎、含子点�
       makeFloorMsg({ isUser: true, mes: '歇脚。' }),
     ],
   });
-  assert.match(leaveWs.update, /离地标线索检视.*艾瑟尼亚省-白石镇/);
+  assert.match(leaveWs.update, /离开地标后检查.*艾瑟尼亚省-白石镇/);
 
   const sFp = makeSd('复兴纪元488年-1月-2日', '自由港');
   const leaveFp = renderWorldbook({
@@ -70,7 +70,7 @@ test('原卡真实多级地理路径：主城 6 层路径不切碎、含子点�
       makeFloorMsg({ isUser: true, mes: '进城。' }),
     ],
   });
-  assert.match(leaveFp.update, /离地标线索检视.*自由港/);
+  assert.match(leaveFp.update, /离开地标后检查.*自由港/);
 
   // 3) 系统空间 雪下小屋 / 向日葵之居 彻底拦截（离开或驻留不建档）
   for (const quietLoc of ['雪下小屋', '向日葵之居']) {
@@ -101,7 +101,7 @@ test('原卡真实多级地理路径：主城 6 层路径不切碎、含子点�
     ],
   });
   assert.equal(noGeoSubRes.plot, '');
-  assert.match(noGeoSubRes.update, /离场分岔线索检视/);
+  assert.match(noGeoSubRes.update, /同城换地点检查/);
   assert.match(noGeoSubRes.update, /"地标":"红叶镇"/);
 
   const sParen1 = makeSd('复兴纪元488年-1月-2日', '红丘省-风车镇（酒馆二楼）');
@@ -165,7 +165,7 @@ test('红队楼层与生成类型边界：无快照 AI 楼不重放旧离城、�
     makeFloorMsg({ isUser: true, isSystem: true, mes: '隐藏系统用户指令：之前那事怎么样了？' }),
   ];
   const hiddenLeaveRes = renderWorldbook({ statData: sB, chat: manyHiddenChat });
-  assert.match(hiddenLeaveRes.update, /离地标线索检视.*红丘省-白石村/);
+  assert.match(hiddenLeaveRes.update, /离开地标后检查.*红丘省-白石村/);
 });
 
 test('红队模型写歪字段自愈与防死循环：萌芽写 false 不反刍、状态近义词不回退、类别自创词归类去重、坏日期自愈与非法冷却清理', () => {
@@ -213,8 +213,8 @@ test('红队模型写歪字段自愈与防死循环：萌芽写 false 不反刍�
     statData: badDateSd,
     chat: [makeFloorMsg({ isUser: false, mes: '清晨。', statData: badDateSd }), makeFloorMsg({ isUser: true, mes: '出门。' })],
   });
-  assert.match(badDateRes.plot, /周边城镇风声续写/);
-  assert.match(badDateRes.update, /本轮周边风声续写条件同步/);
+  assert.match(badDateRes.plot, /周边城镇消息续写/);
+  assert.match(badDateRes.update, /本轮周边消息续写条件同步/);
   assert.match(badDateRes.update, /"value":"488-02-01"/);
 
   const day31Sd = makeSd('复兴纪元488年-2月-2日', '红丘省-红叶镇', {
@@ -225,7 +225,7 @@ test('红队模型写歪字段自愈与防死循环：萌芽写 false 不反刍�
   assert.match(renderWorldbook({
     statData: day31Sd,
     chat: [makeFloorMsg({ isUser: false, mes: '初春。', statData: day31Sd }), makeFloorMsg({ isUser: true, mes: '出门。' })],
-  }).update, /本轮周边风声续写条件同步/);
+  }).update, /本轮周边消息续写条件同步/);
 });
 
 test('100 条历史常态防击穿、指名外省 2 字地标不被吞、主动破案续链、同城跳天轻扫与三件套防死锁', () => {
@@ -277,7 +277,7 @@ test('100 条历史常态防击穿、指名外省 2 字地标不被吞、主动�
       makeFloorMsg({ isUser: true, mes: '下楼吃早饭。' }),
     ],
   });
-  assert.match(jumpScanRes.update, /驻留跳天线索检视/);
+  assert.match(jumpScanRes.update, /原地过几天检查/);
 
   const leaveOverRumorPrev = makeSd('复兴纪元488年-1月-10日', '红丘省-白石村', {
     活跃: { evt_01: { 地标: '红丘省-黑松谷', 类别: '商贸', 节奏: '中', 状态: '萌芽', 主题: '久憋商案', 现状: '货少', 上次推进日: '复兴纪元488年-1月-1日' } },
@@ -292,8 +292,8 @@ test('100 条历史常态防击穿、指名外省 2 字地标不被吞、主动�
       makeFloorMsg({ isUser: true, mes: '歇脚。' }),
     ],
   });
-  assert.match(leaveOverRes.update, /离地标线索检视/);
-  assert.doesNotMatch(leaveOverRes.update, /本轮周边风声续写条件同步/);
+  assert.match(leaveOverRes.update, /离开地标后检查/);
+  assert.doesNotMatch(leaveOverRes.update, /本轮周边消息续写条件同步/);
 
   // 4) 硬避让边界与防误锁：常态任务剧情/群像不锁事件助手，战后 {资源总结} 解除战斗态，{战意判定}、密室信号与 quietZone 精准静音
   const splitStorySd = makeSd('复兴纪元488年-1月-10日', '红丘省-红叶镇', {
@@ -322,7 +322,7 @@ test('100 条历史常态防击穿、指名外省 2 字地标不被吞、主动�
   assert.match(renderWorldbook({
     statData: enActiveSd,
     chat: [makeFloorMsg({ isUser: false, mes: '日常。', statData: enActiveSd }), makeFloorMsg({ isUser: true, mes: '歇着。' })],
-  }).update, /本轮周边风声续写条件同步/);
+  }).update, /本轮周边消息续写条件同步/);
 
   // 战后附带 {资源总结} 解除战斗态；{战意判定} 锁定战斗态；密室封闭信号与 quietZone 静音
   const combatTargetSd = makeSd('复兴纪元488年-1月-10日', '红丘省-红叶镇', {
@@ -365,8 +365,8 @@ test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修�
     ],
   });
   assert.equal(mineLeaveRes.plot, '');
-  assert.match(mineLeaveRes.update, /离场分岔线索检视/);
-  assert.match(mineLeaveRes.update, /同属「银霜省-银溪镇」生活圈/);
+  assert.match(mineLeaveRes.update, /同城换地点检查/);
+  assert.match(mineLeaveRes.update, /同属「银霜省-银溪镇」范围/);
   assert.match(mineLeaveRes.update, /"地标":"银霜省-银溪镇".*"上次推进日":"复兴纪元488年-1月-1日".*"现状":.*"动向":/);
   // 同城子地点离场紧邻前两楼已在对话记录中，不再末尾重复灌入离开前长摘录诱发白熊重播
   assert.doesNotMatch(mineLeaveRes.update, /离开前后摘录/);
@@ -383,7 +383,7 @@ test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修�
     ],
   });
   assert.equal(crossCityRes.plot, '');
-  assert.match(crossCityRes.update, /离地标线索检视/);
+  assert.match(crossCityRes.update, /离开地标后检查/);
   assert.match(crossCityRes.update, /"地标":"银霜省-银溪镇".*"上次推进日":"复兴纪元488年-1月-2日"/);
   assert.match(crossCityRes.update, /离开前后摘录：\[离开前\].*腐蚀银灰粉.*\[<user>动向\].*\[移动后\]/);
 
@@ -490,7 +490,7 @@ test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修�
   assert.match(dueOverSubRes.plot, /后续趋势：无人管则木栅倒塌外泄/);
   assert.match(dueOverSubRes.update, /本轮当地续写条件同步/);
   assert.match(dueOverSubRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01\/动向"/);
-  assert.doesNotMatch(dueOverSubRes.update, /离场分岔线索检视/);
+  assert.doesNotMatch(dueOverSubRes.update, /同城换地点检查/);
 
   // 3) jumpToAftermath 门槛 >= Math.max(cycleDays*3, 10)：快档 4 天推 发展（不跳过中段），10 天一步收束至 余波
   const fast4dSd = makeSd('复兴纪元488年-1月-5日', '银霜省-银溪镇-主街', dueMinePrev.事件.事件助手);
@@ -513,9 +513,9 @@ test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修�
     statData: neighborSd,
     chat: [makeFloorMsg({ isUser: false, mes: '霜港镇酒馆人声鼎沸。', statData: neighborSd }), makeFloorMsg({ isUser: true, mes: '喝杯麦酒。' })],
   });
-  assert.match(neighborRes.plot, /周边城镇风声续写/);
+  assert.match(neighborRes.plot, /周边城镇消息续写/);
   assert.match(neighborRes.plot, /后续趋势：无人管则木栅倒塌外泄/);
-  assert.match(neighborRes.update, /本轮周边风声续写条件同步/);
+  assert.match(neighborRes.update, /本轮周边消息续写条件同步/);
   assert.match(neighborRes.update, /"op":"insert","path":"\/事件\/事件助手\/活跃\/evt_01\/已显现","value":false/);
   assert.match(neighborRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01\/动向"/);
   assert.doesNotMatch(neighborRes.update, /已传闻/);
@@ -616,7 +616,7 @@ test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修�
   const manorPrev = makeSd('复兴纪元488年-1月-1日', '银霜省-银溪镇-领主府东厢', theftBaseEa);
   const manorCur = makeSd('复兴纪元488年-1月-1日', '银霜省-银溪镇-南街小巷', theftBaseEa);
   // 玩家离开领主府时台词含“后窗”“撬开”“银币”等与 evt_01 现状重合的动作词，不得误拉 evt_01 被动同步；
-  // 且因银溪镇当日已有萌芽项 evt_01，应进入「同日地标并案检视」原地升级而不新开第 2 槽，同时保留防整块覆写总禁令、回显旧动向与极简摘录
+  // 且因银溪镇当日已有萌芽项 evt_01，应进入「同日事件合并检查」原地升级而不新开第 2 槽，同时保留防整块覆写总禁令、回显旧动向与极简摘录
   const manorLeaveRes = renderWorldbook({
     statData: manorCur,
     chat: [
@@ -629,7 +629,7 @@ test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修�
   assert.equal(manorLeaveRes.plot, '');
   assert.doesNotMatch(manorLeaveRes.update, /当地事件被动按需同步/);
   assert.match(manorLeaveRes.update, /严禁对上述已存在容器执行整块 `insert` 或 `replace`/);
-  assert.match(manorLeaveRes.update, /同日地标并案检视[\s\S]*领主府东厢/);
+  assert.match(manorLeaveRes.update, /同日事件合并检查[\s\S]*领主府东厢/);
   assert.match(manorLeaveRes.update, /｜动向：天亮后商户报案可能引发镇卫队逐铺盘问/);
   assert.match(manorLeaveRes.update, /离开前后摘录：\[离开前\].*税账密函.*\[<user>动向\]/);
   assert.match(manorLeaveRes.update, /"op":"replace","path":"\/事件\/事件助手\/活跃\/evt_01\/主题"/);
@@ -638,7 +638,7 @@ test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修�
   assert.doesNotMatch(manorLeaveRes.update, /"path":"\/事件\/事件助手\/活跃\/evt_01\/(?:状态|上次推进日|地标)"/);
   assert.doesNotMatch(manorLeaveRes.update, /"path":"\/事件\/事件助手\/活跃\/evt_02"/);
 
-  // 同日跨城离开银溪镇抵达霜港镇时，同样命中同日地标并案检视并附跨城摘录
+  // 同日跨城离开银溪镇抵达霜港镇时，同样命中同日事件合并检查并附跨城摘录
   const sameDayFrost = makeSd('复兴纪元488年-1月-1日', '银霜省-霜港镇-南门驿站', theftBaseEa);
   const crossMergeRes = renderWorldbook({
     statData: sameDayFrost,
@@ -650,7 +650,7 @@ test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修�
     ],
   });
   assert.equal(crossMergeRes.plot, '');
-  assert.match(crossMergeRes.update, /同日地标并案检视/);
+  assert.match(crossMergeRes.update, /同日事件合并检查/);
   assert.match(crossMergeRes.update, /离开前后摘录：\[离开前\].*领主府东厢暗格/);
 
   // 长现状 发展态超期退池（isStaleDevelop）：为结案尾缀预留预算，完整保留“（时间推移后已自然平息）”绝不截碎
@@ -720,7 +720,7 @@ test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修�
     ],
   });
   assert.equal(nextDayLeaveRes.plot, '');
-  assert.match(nextDayLeaveRes.update, /离场分岔线索检视/);
+  assert.match(nextDayLeaveRes.update, /同城换地点检查/);
   assert.match(nextDayLeaveRes.update, /"op":"insert","path":"\/事件\/事件助手\/活跃\/evt_02"/);
 
   // 同城普通停留在旅馆时仅提及单个泛词“北街”或现状动作词“钱匣”，保持真 +0 Token
@@ -776,7 +776,7 @@ test('实机收口回归：聚落边缘源头归一、分段 isLocal 兜底、�
       ],
     });
     assert.equal(res.plot, '');
-    assert.match(res.update, /离场分岔线索检视/);
+    assert.match(res.update, /同城换地点检查/);
     assert.match(res.update, /"地标":"碧霜省-银溪镇"/);
     assert.doesNotMatch(res.update, /"地标":"碧霜省-旧试采坑道口"/);
   }
@@ -832,7 +832,7 @@ test('实机收口回归：聚落边缘源头归一、分段 isLocal 兜底、�
       makeFloorMsg({ isUser: true, mes: '交差。' }),
     ],
   });
-  assert.match(pureWildRes.update, /离地标线索检视/);
+  assert.match(pureWildRes.update, /离开地标后检查/);
   assert.match(pureWildRes.update, /"地标":"碧霜省-旧试采坑道口"/);
 
   for (const quietLoc of ['虚空回廊-偏殿', '拉曼查原野', '时空夹缝', '星界']) {
@@ -860,7 +860,7 @@ test('实机收口回归：聚落边缘源头归一、分段 isLocal 兜底、�
         makeFloorMsg({ isUser: true, mes: '歇着。' }),
       ],
     });
-    assert.match(safeRes.update, /离场分岔线索检视/, `合法地点 ${safeLoc} 不得被误判为静默空间`);
+    assert.match(safeRes.update, /同城换地点检查/, `合法地点 ${safeLoc} 不得被误判为静默空间`);
   }
 
   // 2) 老档/独立野外地标尾段 isLocal 兜底：evt_01 记 碧霜省-旧试采坑道口，重返 银溪镇-西郊-...-旧试采坑道口 精准命中 isLocal
@@ -955,7 +955,7 @@ test('实机收口回归：聚落边缘源头归一、分段 isLocal 兜底、�
     ],
   });
   assert.match(closeLeaveRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
-  assert.doesNotMatch(closeLeaveRes.update, /离地标线索检视/);
+  assert.doesNotMatch(closeLeaveRes.update, /离开地标后检查/);
 
   // 跨省同名段不误判 isLocal
   const otherProvSameSegSd = makeSd('复兴纪元488年-1月-4日', '奥古斯提姆帝国-红丘省-红叶镇-旧试采坑道口', legacyAditEa);
@@ -1005,7 +1005,7 @@ test('实机收口回归：聚落边缘源头归一、分段 isLocal 兜底、�
     ],
   });
   assert.equal(crossDedupRes.plot, '');
-  assert.match(crossDedupRes.update, /其他地标已有只读条目（禁止修改，严禁将以下已建档事件重复建档到当前地标）：\[碧霜省-旧试采坑道口\] 废弃构装体漏粉与铁轨沉降；\[红丘省-红叶镇\] 外省粮价波动/);
+  assert.match(crossDedupRes.update, /其他地标已有只读条目（不要修改，严禁把下面已建档的事件重复建到当前地标）：\[碧霜省-旧试采坑道口\] 废弃构装体漏粉与铁轨沉降；\[红丘省-红叶镇\] 外省粮价波动/);
 
   // 4) _extractPublicSnippet 去噪不扩字：优先抽 <gametxt>、剥 <options> 与带时间特征的首行 @ 顶栏，绝不误吞含 @ 正文或单行 div 顶栏后的正文
   const noisyPrimeMsg = [
@@ -1110,7 +1110,7 @@ test('地标冷冻室（历史 + 未目击）：无条件腾槽、三档时距�
   assert.match(returnShortRes.plot, /已过约8天/);
   assert.match(returnShortRes.update, /"op":"remove","path":"\/事件\/事件助手\/历史\/1\/未目击"/);
   assert.doesNotMatch(returnShortRes.update, /\/事件\/事件助手\/历史\/0\/未目击/);
-  assert.doesNotMatch(returnShortRes.update, /离场分岔线索检视/);
+  assert.doesNotMatch(returnShortRes.update, /同城换地点检查/);
   // 同条目（idx=1）不得在 地方历史参考 中重复渲染，而 idx=0 旧坑道应正常召回
   const shortPlotParts = returnShortRes.plot.split('地方历史参考');
   assert.equal(shortPlotParts.length, 2);
@@ -1130,7 +1130,7 @@ test('地标冷冻室（历史 + 未目击）：无条件腾槽、三档时距�
   });
   assert.match(crossArriveRes.plot, /当地过往痕迹[\s\S]*北河木桥已加固恢复通行/);
   assert.match(crossArriveRes.update, /"op":"remove","path":"\/事件\/事件助手\/历史\/1\/未目击"/);
-  assert.match(crossArriveRes.update, /离地标线索检视[\s\S]*碧霜省-霜港镇/);
+  assert.match(crossArriveRes.update, /离开地标后检查[\s\S]*碧霜省-霜港镇/);
 
   // 3c) 脏历史下标夹杂（[0]=null, [1]=缺摘要, [2]=尾段命中有效条）精准删除原数组下标 /历史/2/未目击；缺日期兜底不渲染 null天；日历倒流与 未目击:false 不误解冻
   const dirtyIdxSd = makeSd('复兴纪元488年-2月-10日', '奥古斯提姆帝国-碧霜省-银溪镇-西郊-旧试采坑道口', {

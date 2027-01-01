@@ -1,24 +1,24 @@
 <%_ if (_hasPlotOutput) { _%><区域动态>
 <%_ if (_localEvolveItem) { _%>
-  当地动态续写（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，只写结果不直接交代原因，作为主线之外的局部环境变化自然呈现该地标约<%- _localEvolveItem.effDays %>天前情形发酵后的新变化与当地机构或居民的自主应对及相应代价<% if (_localEvolveItem.isClosing) { %>，并按真实流逝天数直接呈现收场结果与留下的新常态<% } %>；正文占比控制在 2~4 句内，只写 1 处具体感官细节或旁人简短闲谈，不通过同一角色集中复述多条背景，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
-    - [<%- _localEvolveItem.landmark %>｜前期情形] <%- _localEvolveItem.status || _localEvolveItem.arc %><% if (_localEvolveItem.trend) { %>（后续趋势：<%- _localEvolveItem.trend %>）<% } %>
+  当地动态续写（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，只写结果不直接交代原因，作为主线之外的环境变化自然写出该地标约<%- _localEvolveItem.effDays %>天前情况变化后的后续结果，以及当地机构或居民的处理方式与代价<% if (_localEvolveItem.isClosing) { %>，并按实际过去的天数直接写出最后的结果与留下来的新情况<% } %>；正文占比控制在 2~4 句内，只写 1 处具体的感官细节或旁人简短闲谈，不要通过同一角色集中复述多条背景，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
+    - [<%- _localEvolveItem.landmark %>｜之前的情况] <%- _localEvolveItem.status || _localEvolveItem.arc %><% if (_localEvolveItem.trend) { %>（后续趋势：<%- _localEvolveItem.trend %>）<% } %>
 <%_ } _%>
 <%_ if (_localRevealList.length) { _%>
-  当地已有变化（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，只写结果不直接交代原因，自然呈现以下局部客观变化；正文占比控制在 2~4 句内，只写 1 处具体感官细节或旁人简短闲谈，不通过同一角色集中复述多条背景，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
+  当地已有变化（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，只写结果不直接交代原因，自然写出以下局部变化；正文占比控制在 2~4 句内，只写 1 处具体的感官细节或旁人简短闲谈，不要通过同一角色集中复述多条背景，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
 <%_ _localRevealList.forEach((e) => { _%>
     - [<%- e.landmark %>] <%- e.status || e.arc %>
 <%_ }); _%>
 <%_ } _%>
 <%_ if (_regionEvolveItem) { _%>
-  周边城镇风声续写（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，通过商旅、过客或旁人的简短闲谈自然提及同区域另一处地标约<%- _regionEvolveItem.effDays %>天前情形发酵后的新变化与当地应对举措<% if (_regionEvolveItem.isClosing) { %>，并按真实流逝天数自然呈现收场结果与留下的新常态<% } %>；正文占比控制在 2~4 句内，严禁写成当下亲眼目睹的现场画面，不通过同一角色集中复述多条背景，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
-    - [<%- _regionEvolveItem.landmark %>｜前期情形] <%- _regionEvolveItem.status || _regionEvolveItem.arc %><% if (_regionEvolveItem.trend) { %>（后续趋势：<%- _regionEvolveItem.trend %>）<% } %>
+  周边城镇消息续写（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，通过商人、旅客或旁人的简短闲谈自然提到同区域另一处地标约<%- _regionEvolveItem.effDays %>天前情况变化后的后续结果，以及当地的处理做法<% if (_regionEvolveItem.isClosing) { %>，并按实际过去的天数自然写出最后的结果与留下来的新情况<% } %>；正文占比控制在 2~4 句内，严禁写成当下亲眼看到的现场画面，不要通过同一角色集中复述多条背景，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
+    - [<%- _regionEvolveItem.landmark %>｜之前的情况] <%- _regionEvolveItem.status || _regionEvolveItem.arc %><% if (_regionEvolveItem.trend) { %>（后续趋势：<%- _regionEvolveItem.trend %>）<% } %>
 <%_ } _%>
 <%_ if (_unfreezeArchiveItem) { _%>
-  当地过往痕迹（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，只写结果不直接交代原因，按已流逝时间自然呈现该地标此前变动后留下的客观环境痕迹或新格局；正文占比控制在 2~4 句内，只写 1 处具体感官细节或环境切面，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
+  当地过往痕迹（先判断当前场景：如果 <user> 正处于私密独处、隐蔽潜行或紧迫冲突中，直接跳过本项，不写入正文，也不要强行带入当前对话；仅在非紧迫的公共场所，只写结果不直接交代原因，按已过去的时间自然写出该地标此前变动后留下的环境痕迹或新情况；正文占比控制在 2~4 句内，只写 1 处具体的感官细节或环境变化，不要照搬原文，也不主动催促或强行引导 <user> 介入）：
     - [<%- _unfreezeArchiveItem.landmark %><% if (_unfreezeArchiveItem.elapsedDays !== null && _unfreezeArchiveItem.elapsedDays >= 0) { %>｜已过约<%- _unfreezeArchiveItem.elapsedDays %>天<% } %>｜<%- _unfreezeArchiveItem.unfreezeHint %>] <%- _unfreezeArchiveItem.summary %>
 <%_ } _%>
 <%_ if (_matchedArchiveList.length) { _%>
-  地方历史参考（仅当 <user> 本轮确实在追问或涉及对应历史时，按时间衰减后的知情范围自然回应；如果 <user> 询问无关事务，直接忽略，不要主动提及，也不要写成仍在进行的临时措施或当下焦点）：
+  地方历史参考（仅当 <user> 本轮确实在追问或涉及对应历史时，按时间长短自然减少知情范围后回应；如果 <user> 询问无关事务，直接忽略，不要主动提到，也不要写成仍在进行的临时措施或当下焦点）：
 <%_ _matchedArchiveList.forEach((a) => { _%>
     - [<%- a.landmark %><% if (a.elapsedDays !== null && a.elapsedDays >= 0) { %>｜已过约<%- a.elapsedDays %>天<% } %>｜<%- a.decayHint %>] <%- a.summary %>
 <%_ }); _%>

@@ -278,17 +278,17 @@ const _isArcStrongHit = (textLower, rawArc) => {
 
 const _buildDecayHint = (elapsedDays) => {
   if (elapsedDays !== null && elapsedDays < _cfg.recallRecentDays) {
-    return '近期刚落定，当地不少人仍留有印象，被问起时可以自然交代收场';
+    return '近期刚结束，当地不少人还有印象，被问起时可以自然说出结果';
   }
   if (elapsedDays === null || elapsedDays <= _cfg.recallMidDays) {
-    return '热度已经过去，临时措施早已撤销，外来者与过客大多不知情或已经淡忘，只有当地常住居民、相关行业人员或当事方被问起时才会提起当时的收场';
+    return '热度已经过去，临时措施早就撤销了，外地人和旅客大多不知道或已经忘了，只有本地常住居民、相关行业的人或当事人被问起时才会提起当时的结果';
   }
-  return '已过去很久，属于时间冲淡后的自然淡忘，而不是刻意隐瞒；绝大多数人没有印象，只有极少数亲历者被明确问起时才会零星提起，当地环境中最多只剩无人在意的旧痕迹';
+  return '已经过去很久，是时间冲淡后的自然遗忘，不是故意隐瞒；绝大多数人没有印象，只有极少数亲眼见过的人被明确问起时才会零星提起，环境里最多只剩没人在意的旧痕迹';
 };
 
 const _buildUnfreezeHint = (elapsedDays) => {
   if (elapsedDays !== null && elapsedDays <= 20) {
-    return '刚过去不久，新格局与善后留下的痕迹依然明显';
+    return '刚过去不久，新情况和善后留下的痕迹依然明显';
   }
   if (elapsedDays === null || elapsedDays <= 90) {
     return '已过去一段时间，临时措施大多已撤除或转为常态，只剩逐渐陈旧的痕迹与新的本地秩序';

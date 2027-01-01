@@ -190,8 +190,8 @@ test('原卡每月固定 30 天历法（2月30日→3月1日 = 1天）不误清�
       makeFloorMsg({ isUser: true, mes: '之前集市那事后来怎么样了？' }),
     ],
   });
-  assert.match(res.plot, /周边城镇风声续写/);
-  assert.match(res.update, /本轮周边风声续写条件同步/);
+  assert.match(res.plot, /周边城镇消息续写/);
+  assert.match(res.update, /本轮周边消息续写条件同步/);
   assert.match(res.update, /已过 4 天/);
   assert.doesNotMatch(res.update, /过期冷却清理/);
   assert.match(res.plot, /已过约1天/);
@@ -219,8 +219,8 @@ test('历史双层语义抓回：同大区口语最多 3 条；老家有历史�
   assert.match(rAsk.plot, /地方历史参考/);
   assert.equal(rAsk.plot.split('\n').filter((l) => l.trim().startsWith('- [')).length, 3);
   assert.doesNotMatch(rAsk.plot, /青风省-渡口镇/);
-  assert.match(rAsk.plot, /外来者与过客大多不知情或已经淡忘/);
-  assert.match(rAsk.plot, /近期刚落定/);
+  assert.match(rAsk.plot, /外地人和旅客大多不知道或已经忘了/);
+  assert.match(rAsk.plot, /近期刚结束/);
 
   // 2) 身处已有旧事的红丘省红叶镇，指名发问外省“渡口镇盐船”：跨大区精准命中绝不被同大区 0 命中短路饿死！
   const rAskOtherProv = renderWorldbook({
@@ -247,7 +247,7 @@ test('历史双层语义抓回：同大区口语最多 3 条；老家有历史�
     ],
   });
   assert.match(rOld.plot, /红丘省-赤叶林带东段/);
-  assert.match(rOld.plot, /自然淡忘，而不是刻意隐瞒/);
+  assert.match(rOld.plot, /自然遗忘，不是故意隐瞒/);
 
   // 4) 同大区无询问/回顾信号且无词根命中（含裸问号日常问价）：+0 Token
   const rQuiet = renderWorldbook({
@@ -508,8 +508,8 @@ test('三件套精准高潮礼让：100 档羁绊与剧情终局（非分道）�
     事件: { 任务情报板: { 版本: 1, 区域: '白石村', 待重扫: true, 列表: {} } },
   });
   const qaOut = renderWorldbook({ statData: qaUnalignedSd, chat: normalChat });
-  assert.match(qaOut.plot, /周边城镇风声续写/);
-  assert.match(qaOut.update, /本轮周边风声续写条件同步/);
+  assert.match(qaOut.plot, /周边城镇消息续写/);
+  assert.match(qaOut.update, /本轮周边消息续写条件同步/);
   assert.match(qaOut.update, /`发展` → `余波`/);
 
   const enDueSd = makeState('复兴纪元488年-1月-12日', '红丘省-红叶镇-广场', sameProvEvt6d, {
@@ -534,7 +534,7 @@ test('三件套精准高潮礼让：100 档羁绊与剧情终局（非分道）�
       },
     },
   });
-  assert.match(renderWorldbook({ statData: enDueSd, chat: normalChat }).update, /本轮周边风声续写条件同步/);
+  assert.match(renderWorldbook({ statData: enDueSd, chat: normalChat }).update, /本轮周边消息续写条件同步/);
 
   // 3) 兄弟插件常态活跃时，前台重返显现、余波结案退池与离地标捕获建档全部正常放行
   const localRevealAndRetireSd = makeState('复兴纪元488年-1月-12日', '红丘省-东北大道-赤叶林带东段-缓坡', {
@@ -560,7 +560,7 @@ test('三件套精准高潮礼让：100 档羁绊与剧情终局（非分道）�
   const revealOut = renderWorldbook({ statData: localRevealAndRetireSd, chat: normalChat });
   assert.match(revealOut.plot, /林务巡逻设卡/);
   assert.match(revealOut.update, /现场显现条件同步/);
-  assert.match(revealOut.update, /结案退池、历史沉淀与地标冷却/);
+  assert.match(revealOut.update, /结束移出、写入历史与地标冷却/);
   assert.match(revealOut.update, /\/事件\/事件助手\/活跃\/evt_02/);
 
   const prevLeaveSd = makeState('复兴纪元488年-1月-12日', '红丘省-黑松谷-谷口', {});
@@ -573,5 +573,5 @@ test('三件套精准高潮礼让：100 档羁绊与剧情终局（非分道）�
     { is_user: false, is_system: false, mes: '抵达海风港。', swipe_id: 0, variables: [{ stat_data: curLeaveSd }] },
     { is_user: true, is_system: false, mes: '逛逛码头。' },
   ];
-  assert.match(renderWorldbook({ statData: curLeaveSd, chat: leaveChat }).update, /离地标线索检视/);
+  assert.match(renderWorldbook({ statData: curLeaveSd, chat: leaveChat }).update, /离开地标后检查/);
 });
