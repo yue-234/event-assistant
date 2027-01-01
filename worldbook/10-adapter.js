@@ -258,9 +258,22 @@ const _stripHiddenBlocks = (raw) => {
     .replace(/```[\s\S]*?```/g, ' ');
 };
 const _extractPublicSnippet = (raw, maxLen, headTail = false) => {
-  const cleaned = _stripHiddenBlocks(raw)
-    .replace(/<(style|script|scene_info|item_info|char_info|task_info|action_info|recorder_timeplace|recorder_summary|recorder_options)(?=[\s>])[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+  let base = _stripHiddenBlocks(raw);
+  const gameChunks = [];
+  const gameRe = /<gametxt(?:\s[^>]*)?>([\s\S]*?)<\/gametxt>/gi;
+  let gm;
+  while ((gm = gameRe.exec(base)) !== null) {
+    const part = _txt(gm[1]).trim();
+    if (part) gameChunks.push(part);
+  }
+  if (gameChunks.length > 0) base = gameChunks.join('\n');
+  let cleaned = base
+    .replace(/<(style|script|scene_info|item_info|char_info|task_info|action_info|recorder_timeplace|recorder_summary|recorder_options|options|option|choices|topbar|timeplace)(?=[\s>])[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<\/(?:div|p|header|section|li|tr|h[1-6])>|<br\s*\/?>/gi, '\n')
     .replace(/<[^>]+>/g, ' ');
+  if (gameChunks.length === 0) {
+    cleaned = cleaned.replace(/^\s*(?=[^\n@]{0,48}(?:\d+\s*年|\d{1,2}\s*月|\d{1,2}[:：]\d{2}))[^\n@]{4,48}@[^\n|｜]{4,140}(?:[|｜][^\n]{1,64})?[ \t]*\r?\n+/, '');
+  }
   return headTail ? _clipHeadTail(cleaned, maxLen) : _clip(cleaned, maxLen);
 };
 
@@ -323,13 +336,51 @@ const _isContinentRoot = (p, rawRef = '') => {
   return id === 'continent' || name === '大陆' || name === '主世界大陆';
 };
 
-const _regionSuffixRe = /(?:大陆|帝国|王国|公国|行省|联邦|海域|省|州|郡)$/;
+const _regionSuffixRe = /(?:大陆|大区|帝国|王国|公国|王朝|联盟|联邦|盟约|王庭|法环|圣国|行省|海域|核心区|自治区|特区|战区|行政区|城邦区|省|州|郡|领)$/;
 const _corridorOrWildRe = /(?:大道|官道|驿道|公路|山道|土路|林带|森林|山脉|峡谷|荒原|平原|草原|沙漠|湿地|沼泽|海域|湖|河)$/;
-const _subSpotSuffixRe = /(?:酒馆|旅店|旅馆|客栈|公会|行会|店铺|商铺|商街|商业街|街区|城区|上城区|下城区|铁匠铺|铁匠街|药铺|药剂铺|武器铺|防具铺|裁缝铺|面包房|书店|杂货铺|工坊|茶馆|酒楼|饭庄|餐馆|食堂|马厩|大巴扎|巴扎|市政厅|城主府|领主府|领主宅|议会厅|图书馆|房间|卧室|客房|大厅|大堂|后院|庭院|走廊|车厢|营地|帐篷|路口|岔口|缓坡|坡道|小径|山路|土路|码头|港口|广场|广场前|广场边|街道|长街|主街|小巷|街角|巷口|集市|市集|市场|夜市|城门|镇口|村口|门口|门口处|门前|后门|正门|侧门|岗哨|哨卡|林务所|驿站|神殿|教堂|仓库|地窖|地下室|阁楼|一楼|一层|二楼|三楼|边段|边缘|入口|出口|附近|内部|外侧|内侧|水井|井边|井旁|桥头|树下|屋前|河畔|溪边|山脚|崖边|空地|前厅|后厨|柜台|吧台|镇心|镇东|镇西|镇南|镇北|城东|城西|城南|城北|村东|村西|村南|村北)$/;
+const _subSpotSuffixRe = /(?:酒馆|旅店|旅馆|客栈|公会|行会|店铺|商铺|商街|商业街|街区|城区|上城区|下城区|铁匠铺|铁匠街|药铺|药剂铺|武器铺|防具铺|裁缝铺|面包房|书店|杂货铺|工坊|茶馆|酒楼|饭庄|餐馆|食堂|马厩|大巴扎|巴扎|市政厅|城主府|领主府|领主宅|议会厅|图书馆|房间|卧室|客房|大厅|大堂|后院|庭院|走廊|车厢|营地|帐篷|路口|岔口|缓坡|坡道|小径|山路|土路|码头|港口|广场|广场前|广场边|街道|长街|主街|小巷|街角|巷口|集市|市集|市场|夜市|城门|镇口|村口|门口|门口处|门前|门外|后门|正门|侧门|岗哨|哨卡|林务所|驿站|神殿|教堂|仓库|地窖|地下室|阁楼|一楼|一层|二楼|三楼|边段|边缘|入口|出口|附近|内部|外侧|内侧|水井|井边|井旁|桥头|树下|屋前|河畔|溪边|山脚|崖边|空地|前厅|后厨|柜台|吧台|镇心|镇东|镇西|镇南|镇北|城东|城西|城南|城北|村东|村西|村南|村北)$/;
 const _settlementSuffixRe = /(?:城|城邦|镇|村|堡|港|庄|屯|寨|乡|坊|岛|谷|林|林带|林带东段|林带西段|林带南段|林带北段|山脉|峡谷|遗迹|废墟|要塞|关隘)$/;
-const _townLabelRe = /(?:城镇|城邦|巨型城邦|首都|村|聚落|营地|要塞|港口|据点)/;
-const _regionLabelRe = /(?:行省|帝国|王国|公国|联邦|大区|区域|海域|大陆)/;
-const _quietSpaceRe = /(?:雪下小屋|向日葵之居|神国|神域|虚海|系统空间|梦境空间|精神世界|异空间|秘境空间)$/;
+const _strictSettlementCoreRe = /(?:城|镇|村|港|堡垒|堡|要塞|关口|前哨站|哨站|山庄)$/;
+const _nonSettlementPrefixRe = /(?:荒废|废弃|破败|废墟|残破|崩塌|倒塌|古老|古旧|古代|古堡|古城|废城|鬼城|死城|盗贼|强盗|山贼|土匪|匪帮|魔物|亡灵|骷髅|地底|地下)/;
+const _bareDirSettlementRe = /^(?:[东西南北中内外上下前后正侧大小主新旧老]?(?:城|镇|村|港|堡|要塞|堡垒|关口|前哨站|哨站|山庄)|[东西南北中内外上下前后正侧](?:城|镇|村|港|堡))$/;
+const _settlementEdgeTailRe = /(?:[东西南北正侧]?(?:城门外?|镇门外?|城门内|镇门内)|[东西南北正侧]门外?|[东西南北]郊|城外|镇外|村外|城郊|郊外|郊区|外围|边缘|外侧|外沿|近旁|周边|附近|外缘|村口|镇口|城口|门外|门口|入口)$/;
+const _settlementEmbeddedEdgeRe = /(城|镇|村)(?:外|郊|门外?|门内|口)$/;
+const _townLabelRe = /(?:城邦|城镇|村庄|城市|树城|主城|王都|首都|圣都|都市|村镇|村落|聚落|聚集地|封闭的文明|巨大海船|港口|军港|要塞|堡垒|营地|哨站|关口|学院|大学|剧场|修道院|据点)/;
+const _regionLabelRe = /(?:行省|省份|帝国|王国|公国|王朝|联邦|联盟|盟约|王庭|法环|圣国|自治区|大区|区域|海域|大陆|地块|半岛|防线|极危区域|高危区域|中危区域|低危区域|低危地区)/;
+const _quietSpaceRe = /(?:向日葵之居|图书馆之梦|虚空回廊|虚空万藏|白梦之庭|禁忌书库|迷宫书库|真理图书馆|纯白庭院|黄金摇篮|摇篮之梦|源石摇篮|UNN演播室|银钥之门|银钥秘匣|遥远的幻梦境|幻梦境|拉曼查原野|夜梦咖啡馆|雪下小屋|荒废神国|诸神之国度|神国|神域|世界之外|位面之外|现世之外|(?:^|世界|位面|现世)界外$|虚海|空间夹缝|次元夹缝|时空夹缝|时间夹缝|虚空夹缝|虚空之中|^星界$|星界(?:之中|深处|夹缝)|(?:意识|精神|心象|灵魂|系统|命定|个人|私人|专属|随身|独立|隐藏|折叠|储物|口袋|梦境|次元|异|亚|纯白|空白|秘境)空间|(?:次|半|亚|异|独立|私人|专属)位面|小世界|掌中界|里世界|镜中界|梦境世界|精神世界|梦界|心象风景|心象世界)/i;
+const _extractSettlementEdgeCandidates = (rawSeg) => {
+  const s = _txt(rawSeg).trim();
+  if (!s) return [];
+  const out = [];
+  const push = (v) => {
+    const clean = _txt(v).trim();
+    if (clean.length >= 2 && clean !== s && !out.includes(clean)) out.push(clean);
+  };
+  const stripped = s.replace(_settlementEdgeTailRe, '').trim();
+  push(stripped);
+  const embedded = s.match(_settlementEmbeddedEdgeRe);
+  if (embedded) {
+    const dropCore = s.slice(0, embedded.index).trim();
+    if (stripped && stripped.length >= dropCore.length) {
+      if (dropCore.length >= 1 && !_strictSettlementCoreRe.test(dropCore) && !dropCore.endsWith(embedded[1])) {
+        push(dropCore + embedded[1]);
+      }
+      push(dropCore);
+    }
+  }
+  return out;
+};
+const _pickStrictEdgeSettlement = (rawSeg) => {
+  const s = _txt(rawSeg).trim();
+  if (!s) return '';
+  for (const c of _extractSettlementEdgeCandidates(s)) {
+    if (_bareDirSettlementRe.test(c) || _nonSettlementPrefixRe.test(c)) continue;
+    if (_subSpotSuffixRe.test(c) || _regionSuffixRe.test(c)) continue;
+    const clean = c.replace(/地下?城/g, '');
+    if (clean && _strictSettlementCoreRe.test(clean)) return c;
+  }
+  return '';
+};
 
 const _geoById = Object.create(null);
 const _geoByKey = Object.create(null);
@@ -422,6 +473,7 @@ const _parsePlace = (rawLoc) => {
       normRegions: [],
       normLandmark: '',
       normSegs: [],
+      tailNormSegs: [],
       isRegionOnly: false,
       isQuietSpace: false,
     };
@@ -438,6 +490,7 @@ const _parsePlace = (rawLoc) => {
       normRegions: [],
       normLandmark: '',
       normSegs: [],
+      tailNormSegs: [],
       isRegionOnly: false,
       isQuietSpace: false,
     };
@@ -445,13 +498,28 @@ const _parsePlace = (rawLoc) => {
   const isQuietSpace = segs.some((seg, i) => _quietSpaceRe.test(seg) || _nonGeoKeys.has(normSegs[i]));
   let region = '';
   let landmark = '';
+  let landmarkSegIdx = -1;
   let isRegionOnly = false;
   let fallbackSegs = segs;
+  let fallbackBaseIdx = 0;
   const ancestorList = [];
 
-  // 1) 优先从细到粗匹配原卡 runtime_geo_compact_data 已知地理节点（遇到 continent 自动截断）
+  // 1) 优先从细到粗匹配原卡 runtime_geo_compact_data 已知地理节点（遇到 continent 自动截断；支持聚落边缘后缀剥离归一）
   for (let i = segs.length - 1; i >= 0; i -= 1) {
-    const hit = _geoByKey[normSegs[i]];
+    let hit = _geoByKey[normSegs[i]];
+    if (!hit) {
+      for (const cand of _extractSettlementEdgeCandidates(segs[i])) {
+        const candHit = _geoByKey[_normalizeGeoText(cand)];
+        if (!candHit) continue;
+        const cName = _txt(candHit.name).trim() || cand;
+        const cId = _txt(candHit.id || candHit.key || candHit.name).trim();
+        const cAnc = _resolveGeoAncestors(candHit);
+        if (!_isGeoContainerNode(candHit, cId, cName, _normalizeGeoText(cName), cAnc) && !_corridorOrWildRe.test(cName)) {
+          hit = candHit;
+          break;
+        }
+      }
+    }
     if (!hit) continue;
     const hitName = _txt(hit.name).trim() || segs[i];
     const hitId = _txt(hit.id || hit.key || hit.name).trim();
@@ -467,8 +535,10 @@ const _parsePlace = (rawLoc) => {
       for (const a of ancestors) ancestorList.push(a);
       if (tailSegs.length > 0) {
         fallbackSegs = tailSegs;
+        fallbackBaseIdx = i + 1;
       } else {
         landmark = hitName;
+        landmarkSegIdx = i;
         isRegionOnly = true;
       }
       break;
@@ -481,8 +551,10 @@ const _parsePlace = (rawLoc) => {
     const canDrillDown = _corridorOrWildRe.test(hitName) && tailSegs.some((s) => !_subSpotSuffixRe.test(s));
     if (!canDrillDown) {
       landmark = hitName;
+      landmarkSegIdx = i;
     } else {
       fallbackSegs = tailSegs;
+      fallbackBaseIdx = i + 1;
     }
     break;
   }
@@ -492,36 +564,76 @@ const _parsePlace = (rawLoc) => {
     const f = fallbackSegs;
     if (f.length === 1) {
       landmark = f[0];
+      landmarkSegIdx = fallbackBaseIdx;
       if (!region && _regionSuffixRe.test(f[0])) {
         region = f[0];
         isRegionOnly = true;
       }
     } else {
-      let endIdx = f.length - 1;
-      while (endIdx > 0) {
-        const curSeg = f[endIdx];
-        const prevSeg = f[endIdx - 1];
-        // 前一段是行政大区（如 帝国-红丘省-北境驿站）时停止剥离，防止把行省当成地标
-        if (_regionSuffixRe.test(prevSeg)) break;
-        const shouldStrip = _subSpotSuffixRe.test(curSeg)
-          || (_settlementSuffixRe.test(prevSeg) && !_settlementSuffixRe.test(curSeg));
-        if (!shouldStrip) break;
-        endIdx -= 1;
+      let edgeHitIdx = -1;
+      let edgeSettlement = '';
+      for (let idx = f.length - 1; idx >= 0; idx -= 1) {
+        const picked = _pickStrictEdgeSettlement(f[idx]);
+        if (picked) {
+          edgeHitIdx = idx;
+          edgeSettlement = picked;
+          break;
+        }
       }
-      landmark = f[endIdx];
-      if (!region && endIdx > 0) {
-        // 优先取距离地标最近的行政大区段；若没有则取首段（前提不是被剥光后的纯聚落）
-        let bestRegion = '';
-        for (let r = endIdx - 1; r >= 0; r -= 1) {
-          if (_regionSuffixRe.test(f[r])) {
-            bestRegion = f[r];
-            break;
+      if (edgeHitIdx >= 0 && edgeSettlement) {
+        landmark = edgeSettlement;
+        landmarkSegIdx = fallbackBaseIdx + edgeHitIdx;
+        if (edgeHitIdx > 0) {
+          let bestRegion = '';
+          for (let r = edgeHitIdx - 1; r >= 0; r -= 1) {
+            if (_regionSuffixRe.test(f[r])) {
+              bestRegion = f[r];
+              break;
+            }
+          }
+          if (bestRegion && _normalizeGeoText(bestRegion) !== _normalizeGeoText(region)) {
+            if (region) ancestorList.push(region);
+            region = bestRegion;
+          } else if (!region) {
+            region = f[0];
+          }
+          for (let r = edgeHitIdx - 1; r >= 0; r -= 1) {
+            if (_regionSuffixRe.test(f[r]) && f[r] !== region) ancestorList.push(f[r]);
           }
         }
-        region = bestRegion || f[0];
-        // 把更外层行政大区一并纳入祖先链，兼容同国不同写法
-        for (let r = endIdx - 1; r >= 0; r -= 1) {
-          if (_regionSuffixRe.test(f[r]) && f[r] !== region) ancestorList.push(f[r]);
+      } else {
+        let endIdx = f.length - 1;
+        while (endIdx > 0) {
+          const curSeg = f[endIdx];
+          const prevSeg = f[endIdx - 1];
+          // 前一段是行政大区（如 帝国-红丘省-北境驿站）时停止剥离，防止把行省当成地标
+          if (_regionSuffixRe.test(prevSeg)) break;
+          const shouldStrip = _subSpotSuffixRe.test(curSeg)
+            || (_settlementSuffixRe.test(prevSeg) && !_settlementSuffixRe.test(curSeg));
+          if (!shouldStrip) break;
+          endIdx -= 1;
+        }
+        landmark = f[endIdx];
+        landmarkSegIdx = fallbackBaseIdx + endIdx;
+        if (endIdx > 0) {
+          // 优先取距离地标最近的行政大区段；命中顶层帝国容器时若子路径含未收录行省，同样收细直属 region
+          let bestRegion = '';
+          for (let r = endIdx - 1; r >= 0; r -= 1) {
+            if (_regionSuffixRe.test(f[r])) {
+              bestRegion = f[r];
+              break;
+            }
+          }
+          if (bestRegion && _normalizeGeoText(bestRegion) !== _normalizeGeoText(region)) {
+            if (region) ancestorList.push(region);
+            region = bestRegion;
+          } else if (!region) {
+            region = f[0];
+          }
+          // 把更外层行政大区一并纳入祖先链，兼容同国不同写法
+          for (let r = endIdx - 1; r >= 0; r -= 1) {
+            if (_regionSuffixRe.test(f[r]) && f[r] !== region) ancestorList.push(f[r]);
+          }
         }
       }
     }
@@ -549,6 +661,7 @@ const _parsePlace = (rawLoc) => {
   const canonical = region && normRegion !== normLandmark
     ? `${region}-${landmark}`
     : landmark;
+  const tailNormSegs = landmarkSegIdx >= 0 ? normSegs.slice(landmarkSegIdx + 1) : [];
 
   return {
     raw,
@@ -559,6 +672,7 @@ const _parsePlace = (rawLoc) => {
     normRegions,
     normLandmark,
     normSegs,
+    tailNormSegs,
     isRegionOnly,
     isQuietSpace,
   };

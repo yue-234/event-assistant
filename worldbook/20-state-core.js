@@ -62,6 +62,23 @@ const _cmpElapsedDesc = (a, b) => {
   return be > ae ? 1 : -1;
 };
 const _isBoolTrue = (v) => v === true || _txt(v).trim().toLowerCase() === 'true';
+const _wildValleyExcludeRe = /(?:河谷|山谷|高地|盆地|丘陵|半岛)$/;
+const _isPlaceContainedIn = (targetPlace, containerLoc) => !!(
+  targetPlace
+  && containerLoc
+  && !containerLoc.isRegionOnly
+  && !containerLoc.isQuietSpace
+  && !targetPlace.isRegionOnly
+  && !targetPlace.isQuietSpace
+  && targetPlace.normLandmark.length >= 2
+  && !_subSpotSuffixRe.test(targetPlace.landmark)
+  && !_regionSuffixRe.test(targetPlace.landmark)
+  && !_corridorOrWildRe.test(targetPlace.landmark)
+  && !_wildValleyExcludeRe.test(targetPlace.landmark)
+  && (!targetPlace.normRegion || !containerLoc.normRegion || _isSameRegion(targetPlace, containerLoc))
+  && Array.isArray(containerLoc.tailNormSegs)
+  && containerLoc.tailNormSegs.includes(targetPlace.normLandmark)
+);
 
 // 1) 解析活跃条目（仅认标准新键；萌芽态及缺省已显现统一视作 true 防反刍与演化死锁）
 const _activeEntries = [];
@@ -97,7 +114,7 @@ for (const [rawKey, rawVal] of Object.entries(_activeObj)) {
   const dateCorrupt = !!_currentDay && !missingLastDay && elapsedDays === null;
   const hasRevealedKey = _hasOwn(rawVal, '已显现');
   const revealed = state === '萌芽' ? true : (hasRevealedKey ? _isBoolTrue(rawVal['已显现']) : false);
-  const isLocal = _isSameLandmark(placeInfo, _currentLocInfo);
+  const isLocal = _isSameLandmark(placeInfo, _currentLocInfo) || _isPlaceContainedIn(placeInfo, _currentLocInfo);
   const isSameRegionOffstage = !isLocal && _isSameRegion(placeInfo, _currentLocInfo);
   const isStale = !dateReversed && elapsedDays !== null && elapsedDays >= tempoCfg.staleExpireDays;
   const isOffstageAftermathDue = !isLocal && state === '余波' && !dateReversed && (
@@ -518,18 +535,24 @@ if (_canRun) {
   };
   const _buildSlotMeta = (placeInfo) => {
     const existing = retainedEntries.filter((e) => _isSameLandmark(e.placeInfo, placeInfo));
+    const otherActiveItems = retainedEntries
+      .filter((e) => !_isSameLandmark(e.placeInfo, placeInfo))
+      .sort((a, b) => (
+        (_isSameRegion(b.placeInfo, placeInfo) ? 1 : 0) - (_isSameRegion(a.placeInfo, placeInfo) ? 1 : 0)
+        || (a.rawKey < b.rawKey ? -1 : 1)
+      ));
     const usedTags = Array.from(new Set(existing.map((e) => e.tag).filter(Boolean)));
     const allowedTags = _cfg.tags.filter((t) => !usedTags.includes(t));
-    return { existing, usedTags, allowedTags };
+    return { existing, otherActiveItems, usedTags, allowedTags };
   };
 
   // 4.3a 跨城离开捕获（唯一离城窗口，优先于非本城显现/邻镇续写，但绝不抢本城既有显现；同城单日限开 1 槽，当日已有萌芽项转并案检视）
   const prevMeta = _justLeftLandmark ? _buildSlotMeta(_prevLocInfo) : null;
-  const prevClosingNow = _justLeftLandmark && _retireList.some((r) => (
-    (r.reason === 'closed' || r.reason === 'aftermath')
-    && r.landmark
-    && _isSameLandmark(_parsePlace(r.landmark), _prevLocInfo)
-  ));
+  const prevClosingNow = _justLeftLandmark && _retireList.some((r) => {
+    if ((r.reason !== 'closed' && r.reason !== 'aftermath') || !r.landmark) return false;
+    const rp = _parsePlace(r.landmark);
+    return _isSameLandmark(rp, _prevLocInfo) || _isPlaceContainedIn(rp, _prevLocInfo);
+  });
   const _leaveBaseDay = _currentDay || _prevDay || '<当前世界日期>';
   const _sameDaySprout = (_justLeftLandmark && prevMeta && _currentDay)
     ? (prevMeta.existing.find((e) => (
@@ -555,6 +578,7 @@ if (_canRun) {
       rawLandmark: _prevLocInfo.landmark,
       baseDay: _leaveBaseDay,
       existingItems: prevMeta.existing,
+      otherActiveItems: prevMeta.otherActiveItems,
       usedTags: prevMeta.usedTags,
       allowedTags: prevMeta.allowedTags,
       isSubSpotLeave: false,
@@ -619,6 +643,7 @@ if (_canRun) {
         rawLandmark: _prevLocInfo.landmark,
         baseDay: _leaveBaseDay,
         existingItems: prevMeta.existing,
+        otherActiveItems: prevMeta.otherActiveItems,
         usedTags: prevMeta.usedTags,
         allowedTags: prevMeta.allowedTags,
         isSubSpotLeave: true,
@@ -654,6 +679,7 @@ if (_canRun) {
       rawLandmark: _currentLocInfo.landmark,
       baseDay: _currentDay || '<当前世界日期>',
       existingItems: curMeta.existing,
+      otherActiveItems: curMeta.otherActiveItems,
       usedTags: curMeta.usedTags,
       allowedTags: curMeta.allowedTags,
       recentSnippets: (() => {

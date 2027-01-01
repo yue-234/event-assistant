@@ -743,3 +743,308 @@ test('懒加载当轮续写、一次性动向纸条、3处红队状态机硬修�
   assert.equal(revisitShopRes.plot, '');
   assert.match(revisitShopRes.update, /当地事件被动按需同步/);
 });
+
+test('实机收口回归：聚落边缘源头归一、分段 isLocal 兜底、跨地标防重影与 <gametxt>/<options> 摘录去噪', () => {
+  const geoTree = {
+    places: [
+      { id: 'continent', name: '阿斯塔利亚大陆', labels: ['大陆'] },
+      { id: 'empire', name: '奥古斯提姆帝国', parent: 'continent', labels: ['帝国'] },
+      { id: 'bsh', name: '碧霜省', parent: 'empire', labels: ['行省'] },
+      { id: 'silverbrook', name: '银溪镇', parent: 'bsh', labels: ['城镇'] },
+      { id: 'ashwood', name: '银灰森林', parent: 'bsh', labels: ['低危区域'] },
+      { id: 'ethergard', name: '艾瑟嘉德', parent: 'empire', labels: ['主城'] },
+    ],
+  };
+
+  // 1) 聚落边缘后缀源头归一：图谱模式下 银溪镇西郊 与 银溪镇-西郊 统一归为 碧霜省-银溪镇；无图谱模式下 银溪镇西郊 同样归为 碧霜省-银溪镇
+  const edgePrevSd = makeSd('复兴纪元488年-1月-1日', '奥古斯提姆帝国-碧霜省-银月河谷-银溪镇西郊-银灰森林外围-旧试采坑道口');
+  const hyphenPrevSd = makeSd('复兴纪元488年-1月-1日', '奥古斯提姆帝国-碧霜省-银月河谷-银溪镇-西郊-银灰森林外围-旧试采坑道口');
+  const edgeCurSd = makeSd('复兴纪元488年-1月-1日', '奥古斯提姆帝国-碧霜省-银月河谷-银溪镇-商业区-冒险者公会大厅');
+  for (const [prevSd, useLocalVars] of [
+    [edgePrevSd, { runtime_geo_compact_data: geoTree }],
+    [hyphenPrevSd, { runtime_geo_compact_data: geoTree }],
+    [edgePrevSd, {}],
+  ]) {
+    const res = renderWorldbook({
+      statData: edgeCurSd,
+      localVars: useLocalVars,
+      chat: [
+        makeFloorMsg({ isUser: false, mes: '构装体抽空核心三年却自行撞栅栏漏银粉。', statData: prevSd }),
+        makeFloorMsg({ isUser: true, mes: '不管它，直接回公会交差。' }),
+        makeFloorMsg({ isUser: false, mes: '回到冒险者公会。', statData: edgeCurSd }),
+        makeFloorMsg({ isUser: true, mes: '去酒馆歇着。' }),
+      ],
+    });
+    assert.equal(res.plot, '');
+    assert.match(res.update, /离场分岔线索检视/);
+    assert.match(res.update, /"地标":"碧霜省-银溪镇"/);
+    assert.doesNotMatch(res.update, /"地标":"碧霜省-旧试采坑道口"/);
+  }
+
+  const geoVars = { runtime_geo_compact_data: geoTree };
+  // 1a) 无图谱模式边缘反例：纯方位/分区子点（正城门外/内城门外/东港入口/前哨站外围）不截断覆盖真正城镇；艾瑟嘉德城外/白石港入口/白桦村口正确归一；荒废古堡外围/地下城入口/碧霜省外围不误当聚落
+  for (const [fromLoc, expectLandmark] of [
+    ['奥古斯提姆帝国-碧霜省-风车镇-正城门外', '碧霜省-风车镇'],
+    ['奥古斯提姆帝国-碧霜省-艾瑟嘉德-内城门外', '碧霜省-艾瑟嘉德'],
+    ['奥古斯提姆帝国-碧霜省-白石城-东港入口', '碧霜省-白石城'],
+    ['奥古斯提姆帝国-碧霜省-白石镇-前哨站外围', '碧霜省-白石镇'],
+    ['奥古斯提姆帝国-碧霜省-白石港入口', '碧霜省-白石港'],
+    ['奥古斯提姆帝国-碧霜省-白桦村口', '碧霜省-白桦村'],
+    ['奥古斯提姆帝国-碧霜省-荒废古堡外围-地窖', '碧霜省-荒废古堡外围'],
+    ['奥古斯提姆帝国-碧霜省-地下城入口', '碧霜省-地下城入口'],
+    ['奥古斯提姆帝国-碧霜省外围-无名哨塔', '无名哨塔'],
+  ]) {
+    const fPrev = makeSd('复兴纪元488年-1月-1日', fromLoc);
+    const fRes = renderWorldbook({
+      statData: edgeCurSd,
+      localVars: {},
+      chat: [
+        makeFloorMsg({ isUser: false, mes: '路过一处异常现场。', statData: fPrev }),
+        makeFloorMsg({ isUser: true, mes: '转身赶去银溪镇。' }),
+        makeFloorMsg({ isUser: false, mes: '抵达银溪镇。', statData: edgeCurSd }),
+        makeFloorMsg({ isUser: true, mes: '进公会。' }),
+      ],
+    });
+    assert.match(fRes.update, new RegExp(`"地标":"[^"]*${expectLandmark}"`), `期望 ${fromLoc} 归属包含 ${expectLandmark}`);
+  }
+  const etherPrev = makeSd('复兴纪元488年-1月-1日', '奥古斯提姆帝国-艾瑟嘉德城外-北大道');
+  const etherRes = renderWorldbook({
+    statData: edgeCurSd,
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '城外商队受阻。', statData: etherPrev }),
+      makeFloorMsg({ isUser: true, mes: '前往银溪镇。' }),
+      makeFloorMsg({ isUser: false, mes: '抵达银溪镇。', statData: edgeCurSd }),
+      makeFloorMsg({ isUser: true, mes: '歇脚。' }),
+    ],
+  });
+  assert.match(etherRes.update, /"地标":"奥古斯提姆帝国-艾瑟嘉德"/);
+
+  // 1b) 纯野外点（不含城镇段）仍保留为独立地标；高置信静默空间严格 +0 Token；合法西幻词 结界外/结界外围/星界观象台 不误杀
+  const pureWildPrev = makeSd('复兴纪元488年-1月-1日', '奥古斯提姆帝国-碧霜省-银灰森林外围-旧试采坑道口');
+  const pureWildRes = renderWorldbook({
+    statData: edgeCurSd,
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '森林深处旧坑道漏出银灰粉。', statData: pureWildPrev }),
+      makeFloorMsg({ isUser: true, mes: '离开坑道回镇上。' }),
+      makeFloorMsg({ isUser: false, mes: '回到银溪镇公会。', statData: edgeCurSd }),
+      makeFloorMsg({ isUser: true, mes: '交差。' }),
+    ],
+  });
+  assert.match(pureWildRes.update, /离地标线索检视/);
+  assert.match(pureWildRes.update, /"地标":"碧霜省-旧试采坑道口"/);
+
+  for (const quietLoc of ['虚空回廊-偏殿', '拉曼查原野', '时空夹缝', '星界']) {
+    const qPrev = makeSd('复兴纪元488年-1月-1日', quietLoc);
+    assert.deepEqual(renderWorldbook({
+      statData: edgeCurSd,
+      localVars: geoVars,
+      chat: [
+        makeFloorMsg({ isUser: false, mes: '静默空间内微光闪烁。', statData: qPrev }),
+        makeFloorMsg({ isUser: true, mes: '返回现世。' }),
+        makeFloorMsg({ isUser: false, mes: '回到银溪镇。', statData: edgeCurSd }),
+        makeFloorMsg({ isUser: true, mes: '走走。' }),
+      ],
+    }), { plot: '', update: '' });
+  }
+  for (const safeLoc of ['奥古斯提姆帝国-碧霜省-银溪镇-法阵结界外', '奥古斯提姆帝国-碧霜省-银溪镇-星界观象台']) {
+    const safePrev = makeSd('复兴纪元488年-1月-1日', safeLoc);
+    const safeRes = renderWorldbook({
+      statData: edgeCurSd,
+      localVars: geoVars,
+      chat: [
+        makeFloorMsg({ isUser: false, mes: '符文石柱发出低鸣。', statData: safePrev }),
+        makeFloorMsg({ isUser: true, mes: '返回公会。' }),
+        makeFloorMsg({ isUser: false, mes: '回到公会。', statData: edgeCurSd }),
+        makeFloorMsg({ isUser: true, mes: '歇着。' }),
+      ],
+    });
+    assert.match(safeRes.update, /离场分岔线索检视/, `合法地点 ${safeLoc} 不得被误判为静默空间`);
+  }
+
+  // 2) 老档/独立野外地标尾段 isLocal 兜底：evt_01 记 碧霜省-旧试采坑道口，重返 银溪镇-西郊-...-旧试采坑道口 精准命中 isLocal
+  const legacyAditEa = {
+    活跃: {
+      evt_01: {
+        地标: '碧霜省-旧试采坑道口',
+        类别: '异象',
+        节奏: '中',
+        状态: '发展',
+        上次推进日: '复兴纪元488年-1月-4日',
+        已显现: false,
+        主题: '废弃构装体漏粉与铁轨沉降',
+        现状: '锻造行会已运来大批木桩封锁坑道口，城卫队随行盯防，银粉来源仍未查明。',
+      },
+    },
+  };
+  const revisitHyphenSd = makeSd(
+    '复兴纪元488年-1月-4日',
+    '奥古斯提姆帝国-碧霜省-银月河谷-银溪镇-西郊-银灰森林外围-旧试采坑道口',
+    legacyAditEa,
+  );
+  const revisitHyphenRes = renderWorldbook({
+    statData: revisitHyphenSd,
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '来到西郊坑道警戒绳外。', statData: revisitHyphenSd }),
+      makeFloorMsg({ isUser: true, mes: '看看木桩里面的情况。' }),
+    ],
+  });
+  assert.match(revisitHyphenRes.plot, /当地已有变化[\s\S]*锻造行会已运来大批木桩封锁坑道口/);
+  assert.match(revisitHyphenRes.update, /"path":"\/事件\/事件助手\/活跃\/evt_01\/已显现","value":true/);
+
+  // 2b) 上游广域地理段（银月河谷/银灰森林）绝不因 normSegs 包含而被误判为城镇/洞穴本地
+  const valleyEventEa = {
+    活跃: {
+      evt_01: {
+        地标: '碧霜省-银月河谷',
+        类别: '异象',
+        节奏: '中',
+        状态: '发展',
+        上次推进日: '复兴纪元488年-1月-4日',
+        已显现: false,
+        主题: '河谷冻雾异常',
+        现状: '银月河谷中段连续三天浓雾不散。',
+      },
+    },
+  };
+  const inTownSameDaySd = makeSd('复兴纪元488年-1月-4日', '奥古斯提姆帝国-碧霜省-银月河谷-银溪镇-商业区-铜麦穗酒馆', legacyAditEa);
+  assert.deepEqual(renderWorldbook({
+    statData: inTownSameDaySd,
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '酒馆暖洋洋的。', statData: inTownSameDaySd }),
+      makeFloorMsg({ isUser: true, mes: '喝杯麦酒。' }),
+    ],
+  }), { plot: '', update: '' });
+  assert.deepEqual(renderWorldbook({
+    statData: makeSd('复兴纪元488年-1月-4日', '奥古斯提姆帝国-碧霜省-银月河谷-银溪镇-商业区-铜麦穗酒馆', valleyEventEa),
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '酒馆暖洋洋的。', statData: makeSd('复兴纪元488年-1月-4日', '奥古斯提姆帝国-碧霜省-银月河谷-银溪镇-商业区-铜麦穗酒馆', valleyEventEa) }),
+      makeFloorMsg({ isUser: true, mes: '喝杯麦酒。' }),
+    ],
+  }), { plot: '', update: '' });
+
+  // 2c) 老档退池同轮从含该尾段的城镇路径跨城离开时，prevClosingNow 同步拦住防复抓
+  const closingLegacyEa = {
+    活跃: {
+      evt_01: {
+        地标: '碧霜省-旧试采坑道口',
+        类别: '异象',
+        节奏: '中',
+        状态: '余波',
+        上次推进日: '复兴纪元488年-1月-4日',
+        已显现: true,
+        主题: '废弃构装体漏粉与铁轨沉降',
+        现状: '行会已彻底封停旧试采坑道口。',
+      },
+    },
+  };
+  const closePrevSd = makeSd('复兴纪元488年-1月-5日', '奥古斯提姆帝国-碧霜省-银月河谷-银溪镇-西郊-银灰森林外围-旧试采坑道口', closingLegacyEa);
+  const closeNextCitySd = makeSd('复兴纪元488年-1月-5日', '奥古斯提姆帝国-艾瑟嘉德-主街', closingLegacyEa);
+  const closeLeaveRes = renderWorldbook({
+    statData: closeNextCitySd,
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '坑道口已砌死封停。', statData: closePrevSd }),
+      makeFloorMsg({ isUser: true, mes: '启程前往艾瑟嘉德。' }),
+      makeFloorMsg({ isUser: false, mes: '抵达艾瑟嘉德。', statData: closeNextCitySd }),
+      makeFloorMsg({ isUser: true, mes: '进城逛逛。' }),
+    ],
+  });
+  assert.match(closeLeaveRes.update, /"op":"remove","path":"\/事件\/事件助手\/活跃\/evt_01"/);
+  assert.doesNotMatch(closeLeaveRes.update, /离地标线索检视/);
+
+  // 跨省同名段不误判 isLocal
+  const otherProvSameSegSd = makeSd('复兴纪元488年-1月-4日', '奥古斯提姆帝国-红丘省-红叶镇-旧试采坑道口', legacyAditEa);
+  assert.deepEqual(renderWorldbook({
+    statData: otherProvSameSegSd,
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '红丘省旧坑道口风声很轻。', statData: otherProvSameSegSd }),
+      makeFloorMsg({ isUser: true, mes: '路过看看。' }),
+    ],
+  }), { plot: '', update: '' });
+
+  // 3) 建档轮跨地标只读防重影：同省条目排在外省之前，缺主题时裁剪 status 防过长
+  const multiProvEa = {
+    活跃: {
+      evt_01: {
+        地标: '红丘省-红叶镇',
+        类别: '商贸',
+        节奏: '中',
+        状态: '萌芽',
+        上次推进日: '复兴纪元488年-1月-4日',
+        主题: '外省粮价波动',
+        现状: '外省粮车延误。',
+      },
+      evt_02: {
+        地标: '碧霜省-旧试采坑道口',
+        类别: '异象',
+        节奏: '中',
+        状态: '发展',
+        上次推进日: '复兴纪元488年-1月-4日',
+        已显现: false,
+        主题: '废弃构装体漏粉与铁轨沉降',
+        现状: '锻造行会已封锁坑道口。',
+      },
+    },
+  };
+  const townPrevSd = makeSd('复兴纪元488年-1月-4日', '奥古斯提姆帝国-碧霜省-银月河谷-银溪镇-商业区-主街十字路口', multiProvEa);
+  const townCurSd = makeSd('复兴纪元488年-1月-4日', '奥古斯提姆帝国-碧霜省-银月河谷-银溪镇-商业区-橡木蹄旅店一楼餐厅', multiProvEa);
+  const crossDedupRes = renderWorldbook({
+    statData: townCurSd,
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '在十字路口和朋友告别。', statData: townPrevSd }),
+      makeFloorMsg({ isUser: true, mes: '回橡木蹄旅店吃早饭。' }),
+      makeFloorMsg({ isUser: false, mes: '走进橡木蹄旅店餐厅。', statData: townCurSd }),
+      makeFloorMsg({ isUser: true, mes: '点份吐司浓汤。' }),
+    ],
+  });
+  assert.equal(crossDedupRes.plot, '');
+  assert.match(crossDedupRes.update, /其他地标已有只读条目（禁止修改，严禁将以下已建档事件重复建档到当前地标）：\[碧霜省-旧试采坑道口\] 废弃构装体漏粉与铁轨沉降；\[红丘省-红叶镇\] 外省粮价波动/);
+
+  // 4) _extractPublicSnippet 去噪不扩字：优先抽 <gametxt>、剥 <options> 与带时间特征的首行 @ 顶栏，绝不误吞含 @ 正文或单行 div 顶栏后的正文
+  const noisyPrimeMsg = [
+    '<think_nya>内部思考：准备渲染矿道异常</think_nya>',
+    '复兴纪元488年-01月-01日-星期一-10:59 @ 阿斯塔利亚大陆中东部-奥古斯提姆帝国-碧霜省-银灰森林外围-旧试采坑道口| -3~1℃｜晴间薄雾',
+    '<gametxt>哲塔脸色发白：“旧坑道里的运矿构装体三年前就抽空驱动核心了，平时只用炉灰润滑，昨天还没破口，怎么会突然自启并冒出腐蚀性银灰粉？”</gametxt>',
+    '<options>5. 艾登嚷嚷着这鬼地方要塌了先退十米。 6. 艾登决定不管铁罐头直接回银溪镇公会交差。</options>',
+    '<UpdateVariable>[]</UpdateVariable>',
+  ].join('\n');
+  const cleanSnipRes = renderWorldbook({
+    statData: edgeCurSd,
+    localVars: geoVars,
+    chat: [
+      makeFloorMsg({ isUser: false, mes: noisyPrimeMsg, statData: pureWildPrev }),
+      makeFloorMsg({ isUser: true, mes: '挥手离开旧坑道回银溪镇公会交差。' }),
+      makeFloorMsg({ isUser: false, mes: '回到银溪镇冒险者公会。', statData: edgeCurSd }),
+      makeFloorMsg({ isUser: true, mes: '交付测绘仪。' }),
+    ],
+  });
+  assert.match(cleanSnipRes.update, /三年前就抽空驱动核心了/);
+  assert.doesNotMatch(cleanSnipRes.update, /复兴纪元488年-01月-01日-星期一-10:59 @/);
+  assert.doesNotMatch(cleanSnipRes.update, /艾登嚷嚷着这鬼地方要塌了/);
+
+  // 4b) <gametxt> 内含邮箱 @ 正文不被清空；单行 <div>时间 @ 地点 | 天气</div>正文 不吞紧邻正文
+  for (const [edgeMsg, mustKeep] of [
+    ['<gametxt>调查员记下匿名邮箱 contact@guild.org 后转身离开旧坑道。</gametxt>', 'contact@guild.org'],
+    ['<div class="bar">复兴纪元488年-01月-01日-星期一-10:59 @ 奥古斯提姆帝国-碧霜省-银灰森林-旧试采坑道口 | -3~1℃｜晴</div>暗青色构装体三年前已抽空核心，今日却裂壳渗出腐蚀性银灰粉。<options>5. 选项五杂讯</options>', '三年前已抽空核心'],
+  ]) {
+    const edgeSnipRes = renderWorldbook({
+      statData: edgeCurSd,
+      localVars: geoVars,
+      chat: [
+        makeFloorMsg({ isUser: false, mes: edgeMsg, statData: pureWildPrev }),
+        makeFloorMsg({ isUser: true, mes: '回镇上。' }),
+        makeFloorMsg({ isUser: false, mes: '回到银溪镇。', statData: edgeCurSd }),
+        makeFloorMsg({ isUser: true, mes: '歇脚。' }),
+      ],
+    });
+    assert.match(edgeSnipRes.update, new RegExp(mustKeep));
+    assert.doesNotMatch(edgeSnipRes.update, /选项五杂讯/);
+  }
+});
