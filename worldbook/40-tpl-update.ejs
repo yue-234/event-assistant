@@ -5,11 +5,11 @@
 - 当前状态：`/事件/事件助手`<% if (_existingSubContainers.length) { %> 与 <%- _existingSubContainers.join('、') %><% } %> 已存在<% if (_activeKeySummary) { %>（已有键：<%- _activeKeySummary %>）<% } %>；严禁对上述已存在容器执行整块 `insert` 或 `replace`，仅按下方指定子路径操作。
 <%_ } _%>
 <%_ if (_hasAdvanceOrSync) { _%>
-- 自主处理与现实代价：按当地常识和因果逻辑推进。当地机构与居民不是干等 <user> 来救的旁观者，他们会自己想办法处理、止损或封锁，并承担实际代价。更新 `现状` 时用 60~100 字完整现代白话写清实际变化、当地方的处理与代价，以及还没解决的问题（转为 `余波` 时写清最后的结果与留下来的新情况），不要写总结点评句，也不要压成生硬短语。<user> 留下的后果在没有暴露身份时，只能带来追查、传言或局部戒备，不要凭空锁定 <user>。严禁在 <user> 没参与时直接毁掉城镇、杀死已知重要角色或改写国家格局，也不要替公会发布官方委托，或改写具名角色的个人目标和去向。更新字段时只覆盖当前值，不要往后追加旧记录。
+- 自主处理与现实代价：按当地常识和因果逻辑推进。当地机构与居民不是干等 <user> 来救的旁观者，他们会自己想办法处理、止损或封锁，并承担实际代价。更新 `现状` 时用 60~100 字完整现代白话写清实际变化、当地方的处理与代价，以及还没解决的问题（转为 `余波` 时仅更新本节点状态、不写入区域词条，写清最后的结果与留下来的新情况），不要写总结点评句，也不要压成生硬短语。<user> 留下的后果在没有暴露身份时，只能带来追查、传言或局部戒备，不要凭空锁定 <user>。严禁在 <user> 没参与时直接毁掉城镇、杀死已知重要角色或改写国家格局，也不要替公会发布官方委托，或改写具名角色的个人目标和去向。更新字段时只覆盖当前值，不要往后追加旧记录。
 <%_ } _%>
 <%_ if (_captureCandidate || _stayScanCandidate) { _%>
 <%_ const _cand = _captureCandidate || _stayScanCandidate; _%>
-- 建档规则：平时离开或停留大多是正常日常，没命中条件就默认跳过，不输出任何 `/事件/事件助手` 变更。只有当此前剧情里已经明确存在没人管过几天还会继续扩大的异常情况、隐蔽变动、未解决的隐患，或 <user> 引发但没暴露、没人接手的实际后果，且 <user> 已经明确离开不管或不再插手时，才按下方模板静默建档（即使原委托已经结束，只要现场留下的后续隐患没人接手，且不属于主线、区域词条、`/新闻` 或纯角色私事，仍应建档）。严禁为此改写本轮正文、在正文里编造新异常或重提刚离开的现场。日常活动、正常赶路、一次性氛围、没有后续影响的琐事，以及 <user> 还在继续追查或只是暂时离开做准备的情况，一律跳过；<user> 没暴露身份时严禁在记录里写 <user> 名字。
+- 建档规则：平时离开或停留大多是正常日常，没命中条件就默认跳过，不输出任何 `/事件/事件助手` 变更。只有当此前剧情里已经明确存在没人管过几天还会继续扩大的异常情况、隐蔽变动、未解决的隐患，或 <user> 引发但没暴露、没人接手的实际后果，且 <user> 已经明确离开不管或不再插手时，才按下方模板静默建档（原委托彻底收尾后，只有未转为区域或世界词条、未立成后续委托，且现场仅剩单一地标局部的次生隐患或未暴露手尾，同时不属于主线、`/新闻` 或纯角色私事时才建档）。严禁为此改写本轮正文、在正文里编造新异常或重提刚离开的现场。日常活动、正常赶路、一次性氛围、没有后续影响的琐事，以及 <user> 还在继续追查或只是暂时离开做准备的情况，一律跳过；<user> 没暴露身份时严禁在记录里写 <user> 名字。
   * 字段说明：`类别` 五选一（治安=秩序与防务、商贸=货流与物价、日常=设施与生计、势力=组织与法令、异象=异常环境或现象）；`节奏` 三选一（快=约两天后变化、中=约三天后变化、慢=约六天后变化）；`现状` 用 60~110 字完整现代白话写清现场实际异常，以及让它不合常理或没法自然结束的关键原因；`动向` 用 35~60 字写清没人管时事情本身或未知原因可能怎么继续扩大，以及当地有关人员介入检查或处理后可能带来的连锁变化，保持开放，不要提前虚构幕后身份或提前写台词。
 <%_ if (_captureCandidate && _captureCandidate.isSubSpotLeave) { _%>
 - 同城换地点检查（<user> 刚才离开「<%- _cand.fromRawLoc %>」前往「<%- _cand.toRawLoc %>」，同属「<%- _cand.landmark %>」范围，建档 `地标` 统一记为「<%- _cand.landmark %>」；属于回看特例，不受“只按最新正文更新”限制，只写入 `<UpdateVariable>`）：回顾前文记忆，按上面的建档规则检查刚才离开的地方，命中条件时静默建档。
@@ -26,6 +26,9 @@
 <%_ } _%>
 <%_ if (_cand.otherActiveItems && _cand.otherActiveItems.length) { _%>
   * 其他地标已有只读条目（不要修改，严禁把下面已建档的事件重复建到当前地标）：<%- _cand.otherActiveItems.map((e) => `[${e.landmark}] ${e.arc || _clip(e.status, 40)}`).join('；') %>
+<%_ } _%>
+<%_ if (_upstreamDedup.quests.length || _upstreamDedup.regionTags.length) { _%>
+  * 任务系统与区域词条只读排重（严禁重复建档或将下方已承接事项拆成局部隐患）：<% if (_upstreamDedup.quests.length) { %>进行中/本区任务：<%- _upstreamDedup.quests.join('、') %><% } %><% if (_upstreamDedup.quests.length && _upstreamDedup.regionTags.length) { %>；<% } %><% if (_upstreamDedup.regionTags.length) { %>本区已有词条：<%- _upstreamDedup.regionTags.join('、') %><% } %>
 <%_ } _%>
 <%_ if (_captureCandidate && !_captureCandidate.isSubSpotLeave && _prevLocSnippet) { _%>
   * 离开前后摘录：<%- _prevLocSnippet %>
@@ -49,6 +52,9 @@
 <%_ const _me = _mergeCandidate.entry; const _mp = `/事件/事件助手/活跃/${_escPtr(_me.rawKey)}`; _%>
 - 同日事件合并检查（<user> 刚才离开「<%- _mergeCandidate.fromRawLoc %>」前往「<%- _mergeCandidate.toRawLoc %>」；「<%- _mergeCandidate.landmark %>」当天已有还没推进的条目 `<%- _me.rawKey %>`，同一地标当天不再新开槽位；属于回看特例，不受“只按最新正文更新”限制，只写入 `<UpdateVariable>`，严禁改写本轮正文或提前推进状态）：
   * 现有当日条目 `<%- _me.rawKey %>`（类别：<%- _me.tag || '未分类' %>｜主题：<%- _me.arc %>｜现状：<%- _me.status %><% if (_me.trend) { %>｜动向：<%- _me.trend %><% } %>）
+<%_ if (_upstreamDedup.quests.length || _upstreamDedup.regionTags.length) { _%>
+  * 任务系统与区域词条只读排重（严禁将下方已承接事项并入本条目或拆成局部隐患）：<% if (_upstreamDedup.quests.length) { %>进行中/本区任务：<%- _upstreamDedup.quests.join('、') %><% } %><% if (_upstreamDedup.quests.length && _upstreamDedup.regionTags.length) { %>；<% } %><% if (_upstreamDedup.regionTags.length) { %>本区已有词条：<%- _upstreamDedup.regionTags.join('、') %><% } %>
+<%_ } _%>
 <%_ const _mSnip = _mergeCandidate.isSubSpotLeave ? _mergeSnippet : _prevLocSnippet; if (_mSnip) { _%>
   * 离开前后摘录：<%- _mSnip %>
 <%_ } _%>

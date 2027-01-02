@@ -498,6 +498,42 @@ test('三件套精准高潮礼让：100 档羁绊与剧情终局（非分道）�
   });
   assert.match(renderWorldbook({ statData: bond100DoneSd, chat: localChat }).plot, /铺面加锁盘查生客/);
 
+  // 1b) 100 档羁绊修正校验：结案100、已关闭、已退场均放行；中文档位（终章/归宿）与剧情终局近义阶段（终幕/结局/收束/最终）精准静音
+  for (const field of ['结案100', '已关闭', '已退场']) {
+    const releasedSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+      事件: { 任务情报板: { 羁绊: { 进行中: { 角色: '莱拉', 档位: 100 }, [field]: ['莱拉'] } } },
+    });
+    assert.match(
+      renderWorldbook({ statData: releasedSd, chat: localChat }).plot,
+      /铺面加锁盘查生客/,
+      `羁绊.${field} 命中应放行不静音`,
+    );
+  }
+  for (const tierVal of ['100', '终章', '归宿', '100档终章']) {
+    const tierYieldSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+      事件: { 任务情报板: { 羁绊: { 进行中: { 角色: '莱拉', 档位: tierVal }, 结案100: ['其他人'] } } },
+    });
+    assert.deepEqual(
+      renderWorldbook({ statData: tierYieldSd, chat: localChat }),
+      { plot: '', update: '' },
+      `羁绊档位 ${tierVal} 应精准静音`,
+    );
+  }
+  for (const stageVal of ['终幕', '结局', '收束', '最终章']) {
+    const stageYieldSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+      事件: { 任务情报板: { 剧情: { 进行中: { 标题: '王都暗潮', 阶段: stageVal, 主角: { 姓名: '莱拉' } } } } },
+    });
+    assert.deepEqual(
+      renderWorldbook({ statData: stageYieldSd, chat: localChat }),
+      { plot: '', update: '' },
+      `剧情阶段 ${stageVal} 应精准静音`,
+    );
+  }
+  const stageSplitSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
+    事件: { 任务情报板: { 剧情: { 进行中: { 标题: '王都暗潮', 阶段: '收束', 分道: true, 主角: { 姓名: '莱拉' } } } } },
+  });
+  assert.match(renderWorldbook({ statData: stageSplitSd, chat: localChat }).plot, /铺面加锁盘查生客/);
+
   const raceSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇', localRevealEa, {
     事件: { 任务情报板: { 竞速暂存: { q1: { 待揭晓风声: ['对手抢先抵达遗址'], 待失败结案: true } } } },
   });
@@ -574,4 +610,333 @@ test('三件套精准高潮礼让：100 档羁绊与剧情终局（非分道）�
     { is_user: true, is_system: false, mes: '逛逛码头。' },
   ];
   assert.match(renderWorldbook({ statData: curLeaveSd, chat: leaveChat }).update, /离开地标后检查/);
+});
+
+test('建档/合并/跳天轮只读排重：剥离后台标签、过滤已结案、兼容数组/对象列表、禁泄后台字段、上限裁剪且空数据 +0 Token', () => {
+  const prevSd = makeState('复兴纪元488年-1月-12日', '红丘省-红叶镇-市集', {});
+  // 1) 数组列表 + /任务列表（含已结案过滤与阶段完成保留）+ 剧情进行中 + 区域词条短标签 + 上限裁剪（任务 6、词条 5）+ 绝不泄露真相/定调/阻力/词条正文
+  const curRichSd = {
+    ...makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', {}, {
+      事件: {
+        任务情报板: {
+          区域: '红丘省',
+          意向: ['q_lock'],
+          剧情: {
+            进行中: {
+              标题: '【多方竞速】矿区暗流',
+              阶段: '展开',
+              真相: '严禁泄露的幕后黑手真相文本',
+              定调: '严禁泄露的定调文本',
+              阻力: '严禁泄露的阻力文本',
+            },
+          },
+          列表: [
+            { id: 'q_done', 标题: '[悬赏] 已结案旧委托', 真相: '不应出现的旧真相' },
+            { id: 'q_lock', 标题: '【假象余震】失踪的税吏', 地点: '青风省-渡口镇', 真相: '严禁泄露的税吏真相' },
+            { id: 'q_local1', 标题: '[支线] 粮仓夜间异响', 地点: '红丘省-红叶镇', 定调: '严禁泄露的粮仓定调' },
+            { id: 'q_local2', 标题: '修补北门石渠', 区域: '红丘省' },
+            { id: 'q_local3', 标题: '清查码头假币' },
+            { id: 'q_local4', 标题: '追回药草商货箱' },
+            { id: 'q_other', 标题: '跨省无关悬赏', 地点: '银霜省-霜港镇' },
+          ],
+          余波: {
+            红丘省: [
+              '[黄]【税卡加严】红叶镇北门开始抽查过往货车，商队通行变慢。',
+              '[红][至488年-2月-1日]【盐价波动】本省盐价连涨三日，商户惜售。',
+              '[绿]【夜巡重整】镇卫队增加夜间巡逻班次。',
+              '[黄]【矿道封禁】西麓旧矿临时封闭。',
+              '[黄]【粮价微扬】集市麦价小幅上调。',
+              '[绿]【第六词条应被裁剪】超出上限五条不显示。',
+            ],
+            世界: ['[红]【世界词条不混入】王国东境戒严。'],
+            银霜省: ['[黄]【外省词条不混入】霜港封港。'],
+          },
+        },
+      },
+    }),
+    任务列表: {
+      '[主线] 护送药剂商队': { 状态: '进行中' },
+      '调查南郊水井': { 状态: '第一阶段完成，待回报' },
+      '已结案旧委托': { 状态: '已完成' },
+      '失败的旧护送': { 状态: '已失败' },
+    },
+  };
+  const leaveChat = [
+    makeFloorMsg({ isUser: false, mes: '离开红叶镇。', statData: prevSd }),
+    makeFloorMsg({ isUser: true, mes: '前往海风港。' }),
+    makeFloorMsg({ isUser: false, mes: '抵达海风港。', statData: curRichSd }),
+    makeFloorMsg({ isUser: true, mes: '在码头转转。' }),
+  ];
+  const rRich = renderWorldbook({ statData: curRichSd, chat: leaveChat });
+  assert.match(rRich.update, /任务系统与区域词条只读排重/);
+  assert.match(rRich.update, /进行中\/本区任务：矿区暗流、失踪的税吏、粮仓夜间异响、护送药剂商队、调查南郊水井、修补北门石渠/);
+  // 超 6 条的本区列表项、已结案项与外省未接项均不出现
+  assert.doesNotMatch(rRich.update, /已结案旧委托|失败的旧护送|清查码头假币|追回药草商货箱|跨省无关悬赏/);
+  // 后台标签与后台字段、词条正文、世界/外省词条与第 6 条词条均严禁泄露
+  assert.doesNotMatch(rRich.update, /【多方竞速】|【假象余震】|\[主线\]|\[支线\]/);
+  assert.doesNotMatch(rRich.update, /严禁泄露|商队通行变慢|盐价连涨三日|第六词条应被裁剪|世界词条不混入|外省词条不混入/);
+  assert.match(rRich.update, /本区已有词条：【税卡加严】、【盐价波动】、【夜巡重整】、【矿道封禁】、【粮价微扬】/);
+
+  // 2) 对象形态列表 + 同日合并轮（_mergeCandidate）验证
+  const mergePrevSd = makeState('复兴纪元488年-1月-12日', '红丘省-红叶镇-市集', {
+    活跃: {
+      evt_01: {
+        地标: '红丘省-红叶镇',
+        类别: '治安',
+        节奏: '中',
+        状态: '萌芽',
+        主题: '夜巡增岗',
+        现状: '市集收摊后巷口巡夜明显变密',
+        上次推进日: '复兴纪元488年-1月-12日',
+      },
+    },
+  });
+  const mergeCurSd = makeState('复兴纪元488年-1月-12日', '红丘省-红叶镇-码头', mergePrevSd.事件.事件助手, {
+    事件: {
+      任务情报板: {
+        列表: {
+          q_obj1: { 标题: '[调查] 河堤异常渗水', 已锁定: true, 真相: '严禁泄露对象列表真相' },
+          q_obj2: { 标题: '外地闲杂任务', 地点: '银霜省-霜港镇' },
+        },
+        余波: {
+          红丘省: ['[黄]【堤坝加固】河岸开始垒沙袋。'],
+        },
+      },
+    },
+  });
+  const mergeChat = [
+    makeFloorMsg({ isUser: false, mes: '离开市集。', statData: mergePrevSd }),
+    makeFloorMsg({ isUser: true, mes: '去镇上码头看看。' }),
+    makeFloorMsg({ isUser: false, mes: '走到码头。', statData: mergeCurSd }),
+    makeFloorMsg({ isUser: true, mes: '靠在栏杆边吹风。' }),
+  ];
+  const rMerge = renderWorldbook({ statData: mergeCurSd, chat: mergeChat });
+  assert.match(rMerge.update, /同日事件合并检查/);
+  assert.match(rMerge.update, /任务系统与区域词条只读排重/);
+  assert.match(rMerge.update, /进行中\/本区任务：河堤异常渗水/);
+  assert.match(rMerge.update, /本区已有词条：【堤坝加固】/);
+  assert.doesNotMatch(rMerge.update, /外地闲杂任务|严禁泄露对象列表真相|河岸开始垒沙袋/);
+
+  // 3) 原地跳天轻扫轮（_stayScanCandidate）验证 + 空数据时零输出排重行、常态轮保持 +0 Token
+  const stayPrevSd = makeState('复兴纪元488年-1月-10日', '红丘省-红叶镇-酒馆', {});
+  const stayCurSd = makeState('复兴纪元488年-1月-13日', '红丘省-红叶镇-酒馆', {}, {
+    事件: {
+      任务情报板: {
+        区域: '红叶镇',
+        列表: [{ 标题: '【悬赏】酒窖鼠患' }],
+        余波: { '红丘省-红叶镇': ['[绿]【集市复业】南街摊位重新开张。'] },
+      },
+    },
+  });
+  const stayChat = [
+    makeFloorMsg({ isUser: false, mes: '在酒馆住下。', statData: stayPrevSd }),
+    makeFloorMsg({ isUser: true, mes: '一连休息三天。' }),
+    makeFloorMsg({ isUser: false, mes: '三天过去，镇上如常。', statData: stayCurSd }),
+    makeFloorMsg({ isUser: true, mes: '下楼吃早餐。' }),
+  ];
+  const rStay = renderWorldbook({ statData: stayCurSd, chat: stayChat });
+  assert.match(rStay.update, /原地过几天检查/);
+  assert.match(rStay.update, /进行中\/本区任务：酒窖鼠患/);
+  assert.match(rStay.update, /本区已有词条：【集市复业】/);
+
+  // 空任务/空词条的建档轮不输出排重行
+  const curEmptySd = makeState('复兴纪元488年-1月-12日', '索伦蒂斯王国-海风港-码头', {});
+  const emptyLeaveChat = [
+    makeFloorMsg({ isUser: false, mes: '离开红叶镇。', statData: prevSd }),
+    makeFloorMsg({ isUser: true, mes: '前往海风港。' }),
+    makeFloorMsg({ isUser: false, mes: '抵达海风港。', statData: curEmptySd }),
+    makeFloorMsg({ isUser: true, mes: '歇口气。' }),
+  ];
+  const rEmpty = renderWorldbook({ statData: curEmptySd, chat: emptyLeaveChat });
+  assert.match(rEmpty.update, /离开地标后检查/);
+  assert.doesNotMatch(rEmpty.update, /任务系统与区域词条只读排重/);
+
+  // 常态非触发轮：即使上游任务列表与区域词条都满载，双条目仍严格 +0 Token
+  const idleChat = [
+    makeFloorMsg({ isUser: false, mes: '在海风港旅店休息。', statData: curRichSd }),
+    makeFloorMsg({ isUser: true, mes: '喝杯麦酒。' }),
+  ];
+  assert.deepEqual(renderWorldbook({ statData: curRichSd, chat: idleChat }), { plot: '', update: '' });
+
+  // 4) 4 层地理树边界（帝国键不顶掉本省词条、同帝国异省与帝国未收录边镇不误收）+ 曾接取僵尸/忽略过滤 + 复合进行中状态 + 板区切新城不污染旧城建档
+  const realGeo4 = {
+    places: [
+      { id: 'continent', name: '大陆', parent: null },
+      { id: 'augustium_empire', name: '奥古斯提姆帝国', parent: 'continent' },
+      { id: 'solentis_kingdom', name: '索伦蒂斯王国', parent: 'continent' },
+      { id: 'redhill_province', name: '红丘省', parent: 'augustium_empire', keywords: ['红丘'] },
+      { id: 'silverfrost_province', name: '银霜省', parent: 'augustium_empire' },
+      { id: 'windmill_town', name: '风车镇', parent: 'redhill_province' },
+      { id: 'frostport_town', name: '霜港镇', parent: 'silverfrost_province' },
+      { id: 'seabreeze_port', name: '海风港', parent: 'solentis_kingdom' },
+    ],
+  };
+  const prevWindmillSd = makeState('复兴纪元488年-1月-15日', '风车镇-广场', {});
+  const curPortCutSd = {
+    ...makeState('复兴纪元488年-1月-15日', '海风港-码头', {}, {
+      事件: {
+        任务情报板: {
+          // 模拟跨城后情报板已切到新城“海风港”，未标地点的列表项不应混入旧城“风车镇”排重
+          区域: '海风港',
+          曾接取: ['q_zombie', '老城墙巡查'],
+          忽略: ['q_ignored'],
+          列表: [
+            { id: 'q_newcity', 标题: '海风港码头招工' },
+            { id: 'q_zombie', 标题: '早年已删僵尸委托', 区域: '红丘省' },
+            { id: 'q_ignored', 标题: '被玩家忽略的委托', 区域: '红丘省' },
+            { id: 'q_emp_edge', 标题: '帝国边陲未收录镇巡逻', 地点: '奥古斯提姆帝国-无名边镇' },
+            { id: 'q_same_prov', 标题: '红丘磨坊修缮', 区域: '红丘省' },
+          ],
+          余波: {
+            // 父级帝国键放前面且满 5 条，严禁顶掉直属本省“红丘省”词条
+            奥古斯提姆帝国: [
+              '[黄]【帝国税改1】全境增税。',
+              '[黄]【帝国税改2】军费调拨。',
+              '[黄]【帝国税改3】驿路重整。',
+              '[黄]【帝国税改4】边境戒备。',
+              '[黄]【帝国税改5】粮仓盘点。',
+            ],
+            银霜省: ['[红]【银霜冰封】霜港结冰。'],
+            红丘: ['[黄]【磨坊停转】风车镇南侧磨坊停工。'],
+          },
+        },
+      },
+    }),
+    任务列表: {
+      '酒馆打探线索': { 状态: '交涉失败，改去码头打听' },
+      '收集三份药材': { 状态: '2/3，前两步已完成' },
+      '彻底失败的委托': { 状态: '已失败' },
+    },
+  };
+  const rGeoBound = renderWorldbook({
+    statData: curPortCutSd,
+    localVars: { runtime_geo_compact_data: realGeo4 },
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离开风车镇。', statData: prevWindmillSd }),
+      makeFloorMsg({ isUser: true, mes: '一路去海风港。' }),
+      makeFloorMsg({ isUser: false, mes: '抵达海风港。', statData: curPortCutSd }),
+      makeFloorMsg({ isUser: true, mes: '下船走走。' }),
+    ],
+  });
+  assert.match(rGeoBound.update, /进行中\/本区任务：酒馆打探线索、收集三份药材、红丘磨坊修缮/);
+  assert.doesNotMatch(
+    rGeoBound.update,
+    /海风港码头招工|早年已删僵尸委托|被玩家忽略的委托|帝国边陲未收录镇巡逻|彻底失败的委托/,
+  );
+  assert.match(rGeoBound.update, /本区已有词条：【磨坊停转】/);
+  assert.doesNotMatch(rGeoBound.update, /帝国税改|银霜冰封/);
+
+  // 5) 长局同省旧城挤爆防护 & 任务排重分桶优先：本城词条 > 直属省级词条 > 同省旧城兜底；已锁定/本城主线不被靠前的未接支线或同省邻镇挤出前 6
+  const realGeoMultiTown = {
+    places: [
+      ...realGeo4.places,
+      { id: 'redleaf_town', name: '红叶镇', parent: 'redhill_province' },
+      { id: 'whitestone_village', name: '白石村', parent: 'redhill_province' },
+    ],
+  };
+  const prevRedleafSd = makeState('复兴纪元488年-2月-10日', '红叶镇-市集', {});
+  const curLongRunSd = makeState('复兴纪元488年-2月-10日', '海风港-码头', {}, {
+    事件: {
+      任务情报板: {
+        区域: '红丘省',
+        意向: ['q_tail_lock'],
+        列表: [
+          { id: 'q_sib1', 标题: '风车镇送货支线1', 类别: '支线任务', 地点: '风车镇' },
+          { id: 'q_sib2', 标题: '风车镇送货支线2', 类别: '支线任务', 地点: '风车镇' },
+          { id: 'q_sib3', 标题: '白石村采药支线3', 类别: '支线任务', 地点: '白石村' },
+          { id: 'q_prov1', 标题: '红丘省商道护卫支线', 类别: '支线任务', 区域: '红丘省' },
+          { id: 'q_cur_side', 标题: '红叶镇修屋顶支线', 类别: '支线任务', 地点: '红叶镇' },
+          { id: 'q_cur_main', 标题: '红叶镇钟楼失窃案', 类别: '本地主线', 地点: '红叶镇' },
+          { id: 'q_prov_main', 标题: '红丘省税赋风云', 类别: '本地主线', 区域: '红丘省' },
+          { id: 'q_tail_lock', 标题: '末尾锁定追查委托', 类别: '支线任务', 地点: '银霜省-霜港镇' },
+        ],
+        余波: {
+          // 同省两座旧城各占 3 条排在最前面，绝不可挤爆目标城“红叶镇”和直属省“红丘省”词条
+          风车镇: [
+            '[黄]【旧城风车1】旧城词条1。',
+            '[黄]【旧城风车2】旧城词条2。',
+            '[黄]【旧城风车3】旧城词条3。',
+          ],
+          白石村: [
+            '[绿]【旧城石桥1】旧城词条4。',
+            '[绿]【旧城石桥2】旧城词条5。',
+            '[绿]【旧城石桥3】旧城词条6。',
+          ],
+          红丘省: [
+            '[黄]【本省粮税】红丘省统一调整粮税。',
+            '[绿]【本省驿路】红丘省官道重修通车。',
+          ],
+          红叶镇: [
+            '[红]【本城北门戒严】红叶镇北门临时盘查。',
+            '[黄]【本城水井干涸】红叶镇西井水位下降。',
+          ],
+        },
+      },
+    },
+  });
+  const rLongRun = renderWorldbook({
+    statData: curLongRunSd,
+    localVars: { runtime_geo_compact_data: realGeoMultiTown },
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离开红叶镇。', statData: prevRedleafSd }),
+      makeFloorMsg({ isUser: true, mes: '前往海风港。' }),
+      makeFloorMsg({ isUser: false, mes: '抵达海风港。', statData: curLongRunSd }),
+      makeFloorMsg({ isUser: true, mes: '歇脚。' }),
+    ],
+  });
+  // 任务前 6 严格按分桶优先：锁定 > 本城主线 > 本城支线 > 本省主线 > 省级支线 > 同省邻镇支线
+  assert.match(
+    rLongRun.update,
+    /进行中\/本区任务：末尾锁定追查委托、红叶镇钟楼失窃案、红叶镇修屋顶支线、红丘省税赋风云、红丘省商道护卫支线、风车镇送货支线1/,
+  );
+  assert.doesNotMatch(rLongRun.update, /风车镇送货支线2|白石村采药支线3/);
+  // 余波前 5 严格按三档优先：本城 2 条 + 本省 2 条 + 同省旧城仅补 1 条空位
+  assert.match(
+    rLongRun.update,
+    /本区已有词条：【本城北门戒严】、【本城水井干涸】、【本省粮税】、【本省驿路】、【旧城风车1】/,
+  );
+  assert.doesNotMatch(rLongRun.update, /旧城风车2|旧城石桥1/);
+
+  // 6) 长局 /任务列表 挂满 7 条跨省长线任务时，绝不顶掉进行中剧情篇章、本城已接正式任务、本城锁定与本城主线/委托
+  const curHeavyFormalSd = {
+    ...makeState('复兴纪元488年-2月-12日', '海风港-码头', {}, {
+      事件: {
+        任务情报板: {
+          区域: '红叶镇',
+          剧情: { 进行中: { 标题: '【剧情】红叶暗潮', 阶段: '展开' } },
+          意向: ['q_redleaf_lock'],
+          列表: [
+            { id: 'q_redleaf_lock', 标题: '锁定调查旧塔', 地点: '红叶镇' },
+            { id: 'q_redleaf_main', 标题: '红叶镇钟楼秘案', 类别: '本地主线', 地点: '红叶镇' },
+            { id: 'q_redleaf_side', 标题: '南街护送货箱', 类别: '支线任务', 地点: '红叶镇' },
+          ],
+        },
+      },
+    }),
+    任务列表: {
+      '跨省商路长线1': { 状态: '进行中' },
+      '跨省商路长线2': { 状态: '进行中' },
+      '跨省商路长线3': { 状态: '进行中' },
+      '跨省商路长线4': { 状态: '进行中' },
+      '跨省商路长线5': { 状态: '进行中' },
+      '跨省商路长线6': { 状态: '进行中' },
+      '跨省商路长线7': { 状态: '进行中' },
+      '追查红叶镇失窃账本': { 状态: '进行中' },
+    },
+  };
+  const rHeavyFormal = renderWorldbook({
+    statData: curHeavyFormalSd,
+    localVars: { runtime_geo_compact_data: realGeoMultiTown },
+    chat: [
+      makeFloorMsg({ isUser: false, mes: '离开红叶镇。', statData: prevRedleafSd }),
+      makeFloorMsg({ isUser: true, mes: '去海风港。' }),
+      makeFloorMsg({ isUser: false, mes: '到海风港。', statData: curHeavyFormalSd }),
+      makeFloorMsg({ isUser: true, mes: '逛逛。' }),
+    ],
+  });
+  assert.match(
+    rHeavyFormal.update,
+    /进行中\/本区任务：红叶暗潮、追查红叶镇失窃账本、锁定调查旧塔、红叶镇钟楼秘案、南街护送货箱、跨省商路长线1/,
+  );
+  assert.doesNotMatch(rHeavyFormal.update, /跨省商路长线2|跨省商路长线7/);
 });

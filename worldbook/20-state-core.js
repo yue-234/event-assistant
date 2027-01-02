@@ -790,6 +790,14 @@ if (_canRun) {
 const _syncKeySet = new Set(_localSyncList.map((e) => e.rawKey));
 const _standaloneRevealList = _conditionalRevealList.filter((e) => !_syncKeySet.has(e.rawKey));
 
+// 仅在建档/同日合并/原地跳天轻扫轮按需提取上游任务与本区词条短标签排重（常态零遍历 +0 Token）
+const _dedupTargetPlace = (_captureCandidate || _mergeCandidate)
+  ? _prevLocInfo
+  : (_stayScanCandidate ? _currentLocInfo : null);
+const _upstreamDedup = (_canRun && _emitUpdate && _dedupTargetPlace)
+  ? _collectUpstreamDedup(_dedupTargetPlace)
+  : { quests: [], regionTags: [] };
+
 const _existingSubContainers = [];
 if (_hasActiveObj) _existingSubContainers.push('`/事件/事件助手/活跃`');
 if (_hasCooldownObj) _existingSubContainers.push('`/事件/事件助手/冷却`');
